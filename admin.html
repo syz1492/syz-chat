@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>管理 — SYZ Chat</title>
+  <meta name="theme-color" content="#f7f5ef">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f7f5ef'/%3E%3Ctext x='4' y='22' font-family='monospace' font-size='14' fill='%232f4a7a'%3Esyz%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/base.css">
+  <link rel="stylesheet" href="assets/chat.css">
+  <link rel="stylesheet" href="assets/admin.css">
+</head>
+<body class="chat-page">
+  <header class="chat-header">
+    <a class="chat-brand" href="index.html"><span>&gt;_</span> SYZ CHAT</a>
+    <div class="chat-room-title">管理</div>
+    <div class="chat-user">
+      <a class="chat-admin-link" href="index.html">进入聊天室</a>
+      <button class="chat-logout" id="admin-logout" type="button">退出</button>
+    </div>
+  </header>
+
+  <main class="admin-layout" id="admin-panel" hidden>
+    <div class="admin-title">
+      <div>
+        <p class="admin-kicker">ADMIN</p>
+        <h1>聊天室管理</h1>
+      </div>
+      <div class="admin-title-actions">
+        <button class="admin-refresh" id="refresh-all" type="button">刷新</button>
+        <button class="admin-refresh" id="export-all" type="button">导出数据</button>
+      </div>
+    </div>
+
+    <div class="admin-stats">
+      <div><span id="stat-users">—</span><small>成员</small></div>
+      <div><span id="stat-frozen">—</span><small>已冻结</small></div>
+      <div><span id="stat-messages">—</span><small>消息</small></div>
+      <div><span id="stat-rooms">—</span><small>房间</small></div>
+      <div><span id="stat-codes">—</span><small>未用码</small></div>
+    </div>
+
+    <p class="admin-message" id="admin-message" role="status"></p>
+
+    <section class="admin-block">
+      <div class="admin-block-head">
+        <h2>房间</h2>
+        <span>管理员可以看到所有私密房间，但不占成员名额。</span>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th>房间</th><th>类型</th><th>群主</th><th>人数</th><th>到期</th><th></th></tr>
+          </thead>
+          <tbody id="rooms-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-block">
+      <div class="admin-block-head">
+        <h2>兑换码</h2>
+        <span>1 元一个，线下收款；绑定用户名，一次性使用。</span>
+      </div>
+      <form class="admin-tools" id="code-form">
+        <select id="code-kind">
+          <option value="duration_30d">30 天群</option>
+          <option value="capacity_10">扩容到 10 人</option>
+        </select>
+        <input id="code-username" type="text" placeholder="指定用户名" required>
+        <input id="code-note" type="text" placeholder="备注，例如 1元">
+        <button class="admin-generate" type="submit">生成兑换码</button>
+      </form>
+      <p class="admin-code-message" id="code-message" role="status"></p>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th>兑换码</th><th>类型</th><th>指定用户</th><th>状态</th><th>到期</th><th></th></tr>
+          </thead>
+          <tbody id="codes-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-block">
+      <div class="admin-block-head">
+        <h2>成员</h2>
+        <span>冻结后不能发消息，但还能查看。</span>
+      </div>
+      <div class="admin-tools">
+        <input id="user-search" type="search" placeholder="搜索成员名">
+        <select id="user-filter">
+          <option value="all">全部状态</option>
+          <option value="active">正常</option>
+          <option value="frozen">已冻结</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th>成员</th><th>角色</th><th>状态</th><th>加入时间</th><th></th></tr>
+          </thead>
+          <tbody id="users-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-block">
+      <div class="admin-block-head">
+        <h2>最近消息</h2>
+        <span>删除是软删除，消息会显示为已删除。</span>
+      </div>
+      <div class="admin-tools">
+        <input id="message-search" type="search" placeholder="搜索消息或成员">
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th>房间</th><th>成员</th><th>内容</th><th>时间</th><th></th></tr>
+          </thead>
+          <tbody id="messages-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-block">
+      <div class="admin-block-head">
+        <h2>操作记录</h2>
+        <span>最近 50 条管理员操作。</span>
+      </div>
+      <div class="admin-tools">
+        <select id="audit-filter">
+          <option value="all">全部操作</option>
+          <option value="moderation">冻结 / 删除</option>
+          <option value="room">房间操作</option>
+          <option value="code">兑换码</option>
+        </select>
+        <button class="admin-generate" id="export-audit" type="button">导出 CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th>时间</th><th>操作</th><th>对象</th></tr>
+          </thead>
+          <tbody id="audit-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-block admin-invite">
+      <h2>邀请 / 添加成员（可选）</h2>
+      <p>
+        开放注册，网址发给朋友即可。也可以在 Supabase 后台邀请特定邮箱：
+        <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">打开 Supabase Dashboard</a>
+      </p>
+      <ol>
+        <li>打开 Supabase 项目</li>
+        <li>Authentication → Users → Invite user</li>
+        <li>填朋友邮箱</li>
+        <li>朋友点邮件里的链接，会跳到聊天室设置密码</li>
+      </ol>
+      <p class="small">
+        默认邮件服务有频率限制，十来人够用；人多后建议配置自己的 SMTP。
+      </p>
+    </section>
+
+    <section class="admin-block admin-invite">
+      <h2>给没有邮箱的同学开账号</h2>
+      <p>在 Supabase 后台直接建一个“用户名账号”，然后线下把用户名和临时密码给他：</p>
+      <ol>
+        <li>Authentication → Users → Add user</li>
+        <li>Email 填 <code>用户名@syz-chat.local</code>，例如 <code>xiaoming@syz-chat.local</code></li>
+        <li>Password 填一个临时密码</li>
+        <li>勾选 Auto Confirm User</li>
+        <li>告诉对方：用户名 <code>xiaoming</code>，密码是临时密码</li>
+      </ol>
+      <p class="small">
+        对方登录时直接输 <code>xiaoming</code>，前端会自动补成
+        <code>xiaoming@syz-chat.local</code>。如果 Supabase 不接受这个域名，把
+        <code>config.js</code> 里的 <code>usernameDomain</code> 改成
+        <code>example.com</code>，再用 <code>xiaoming@example.com</code> 建账号。
+      </p>
+    </section>
+  </main>
+
+  <section class="auth-screen" id="admin-auth" hidden>
+    <div class="auth-card">
+      <p class="auth-kicker">ADMIN</p>
+      <h1>请先登录</h1>
+      <p class="auth-copy">管理页需要使用管理员账号登录。</p>
+      <a class="auth-submit admin-link-button" href="index.html">去聊天室登录</a>
+    </div>
+  </section>
+
+  <section class="auth-screen" id="admin-denied" hidden>
+    <div class="auth-card">
+      <p class="auth-kicker">ADMIN</p>
+      <h1>没有权限</h1>
+      <p class="auth-copy">当前账号不是管理员。请用管理员账号登录，或在数据库里把自己的 role 改成 admin。</p>
+      <a class="auth-submit admin-link-button" href="index.html">去聊天室</a>
+    </div>
+  </section>
+
+  <section class="auth-screen" id="admin-config" hidden>
+    <div class="auth-card">
+      <p class="auth-kicker">SETUP</p>
+      <h1>还没配置</h1>
+      <p class="auth-copy">把 Supabase 项目信息填进 <code>assets/config.js</code> 后再部署。</p>
+      <a class="auth-submit admin-link-button" href="index.html">去聊天室</a>
+    </div>
+  </section>
+
+  <script src="assets/vendor/supabase.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/admin.js"></script>
+</body>
+</html>

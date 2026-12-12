@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SYZ Chat — 朋友聊天室</title>
+  <meta name="description" content="SYZ Chat，一个开放注册的小聊天室。">
+  <meta name="theme-color" content="#f7f5ef">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icon.svg">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f7f5ef'/%3E%3Ctext x='4' y='22' font-family='monospace' font-size='14' fill='%232f4a7a'%3Esyz%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/base.css">
+  <link rel="stylesheet" href="assets/chat.css">
+</head>
+<body class="chat-page">
+  <header class="chat-header">
+    <a class="chat-brand" href="index.html"><span>&gt;_</span> SYZ CHAT</a>
+    <div class="chat-room-title">
+      <span id="room-title"># 公共大厅</span>
+      <span class="chat-conn" id="connection-status">连接中</span>
+    </div>
+    <select class="room-select" id="room-select" aria-label="切换房间"></select>
+    <button class="mobile-room-add" id="open-create-room-mobile" type="button">+ 新建</button>
+    <button class="mobile-room-add" id="open-room-settings-mobile" type="button">设置</button>
+    <div class="chat-user" id="chat-user" hidden>
+      <span class="chat-user-name" id="chat-user-name"></span>
+      <button class="chat-settings" id="chat-settings" type="button">设置</button>
+      <a class="chat-admin-link" id="chat-admin-link" href="admin.html" hidden>管理</a>
+      <button class="chat-logout" id="chat-logout" type="button">退出</button>
+    </div>
+  </header>
+
+  <main class="chat-layout">
+    <section class="chat-panel" aria-label="聊天室">
+      <aside class="chat-rail" aria-label="聊天工具">
+        <button class="rail-tool" id="open-games" type="button" title="玩点休闲小游戏">
+          <span>🎮</span><small>游戏</small>
+        </button>
+        <button class="rail-tool" id="open-commands" type="button" title="查看聊天指令">
+          <span>📖</span><small>指令</small>
+        </button>
+      </aside>
+
+      <div class="chat-main">
+        <div class="frozen-banner" id="frozen-banner" hidden>
+          账号已被冻结，只能查看消息。
+        </div>
+
+        <button class="load-older" id="load-older" type="button" hidden>
+          加载更早的消息
+        </button>
+
+        <div class="message-list" id="message-list" role="log" aria-live="polite" aria-relevant="additions">
+          <div class="chat-empty" id="chat-empty">正在连接……</div>
+        </div>
+
+        <button class="jump-latest" id="jump-latest" type="button" hidden>
+          新消息 ↓
+        </button>
+
+        <form class="composer" id="composer">
+          <textarea id="message-input" maxlength="2000" rows="2" placeholder="说点什么… 输入 / 查看指令" autocomplete="off"></textarea>
+          <div class="composer-bar">
+            <span class="composer-hint">Enter 发送 · Shift + Enter 换行 · / 指令</span>
+            <span class="composer-count" id="char-count">0 / 2000</span>
+            <button class="composer-send" id="send-button" type="submit">发送</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <aside class="chat-side">
+      <div class="room-list-head">
+        <h2>房间</h2>
+        <button class="room-add" id="open-create-room" type="button">+ 新建</button>
+      </div>
+      <div class="room-list" id="room-list"></div>
+      <p class="room-meta" id="room-meta">公共大厅。所有人都能看见。</p>
+      <input class="chat-search" id="chat-search" type="search" placeholder="搜索当前房间消息">
+      <button class="room-settings-button" id="open-room-settings" type="button" hidden>
+        房间设置
+      </button>
+      <dl>
+        <div><dt>成员</dt><dd id="member-count">—</dd></div>
+        <div><dt>在线</dt><dd id="online-count">—</dd></div>
+        <div><dt>限流</dt><dd>10 条 / 分钟</dd></div>
+        <div><dt>长度</dt><dd>2000 字</dd></div>
+      </dl>
+      <ul class="online-list" id="online-list" aria-label="在线成员"></ul>
+      <hr>
+      <h2>规则</h2>
+      <ul>
+        <li>禁止广告和垃圾信息。</li>
+        <li>禁止违法或让人不适的内容。</li>
+        <li>违规会被删消息或冻结账号。</li>
+      </ul>
+      <p class="side-note">开放注册，拿到网址的人都能加入。</p>
+    </aside>
+  </main>
+
+  <section class="auth-screen" id="auth-screen" hidden>
+    <div class="auth-card">
+      <p class="auth-kicker">SYZ CHAT</p>
+      <h1>进入聊天室</h1>
+      <p class="auth-copy" id="auth-copy">有邮箱的用邮箱登录；没有邮箱的用管理员给的用户名。也可以直接注册。</p>
+
+      <div class="auth-tabs" id="auth-tabs" role="tablist" aria-label="登录或注册">
+        <button class="auth-tab active" id="tab-login" type="button" role="tab" aria-selected="true" data-tab="login">登录</button>
+        <button class="auth-tab" id="tab-register" type="button" role="tab" aria-selected="false" data-tab="register">注册</button>
+      </div>
+
+      <form id="login-form">
+        <label>用户名或邮箱<input id="login-email" type="text" autocomplete="username" placeholder="例如 xiaoming 或 xiaoming@example.com" required></label>
+        <label>密码<input id="login-password" type="password" autocomplete="current-password" required></label>
+        <button class="auth-submit" type="submit">登录</button>
+        <p class="auth-error" id="auth-error" role="alert"></p>
+      </form>
+
+      <form id="register-form" hidden>
+        <label>邮箱<input id="register-email" type="email" autocomplete="email" required></label>
+        <label>密码<input id="register-password" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label>再输一次<input id="register-password-confirm" type="password" autocomplete="new-password" minlength="8" required></label>
+        <div class="captcha-row">
+          <canvas id="captcha-canvas" width="132" height="46" aria-label="图形验证码"></canvas>
+          <button class="captcha-refresh" id="captcha-refresh" type="button">换一张</button>
+        </div>
+        <label>图形验证码<input id="captcha-input" type="text" autocomplete="off" maxlength="4" placeholder="输入图中的 4 个字符" required></label>
+        <button class="auth-submit" type="submit">注册</button>
+        <p class="auth-error" id="register-error" role="alert"></p>
+        <p class="auth-success" id="register-message" role="status"></p>
+      </form>
+
+      <p class="auth-footnote" id="auth-footnote">开放注册 · 注册后即可进入</p>
+    </div>
+  </section>
+
+  <section class="auth-screen" id="password-screen" hidden>
+    <form class="auth-card" id="password-form">
+      <p class="auth-kicker">邀请已接受</p>
+      <h1>设置你的密码</h1>
+      <p class="auth-copy">设置之后，下次可以直接用邮箱和密码登录。</p>
+      <label>新密码<input id="new-password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>再输一次<input id="new-password-confirm" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="auth-submit" type="submit">保存密码</button>
+      <p class="auth-error" id="password-error" role="alert"></p>
+    </form>
+  </section>
+
+  <section class="auth-screen" id="config-screen" hidden>
+    <div class="auth-card">
+      <p class="auth-kicker">SETUP</p>
+      <h1>聊天室未连接</h1>
+      <p class="auth-copy">把 Supabase 项目地址和 publishable key 填进 <code>assets/config.js</code>，然后重新部署。</p>
+      <p class="auth-footnote">管理员：看项目里的 CHAT_SETUP_BEGINNER.md</p>
+    </div>
+  </section>
+
+  <section class="auth-screen" id="settings-screen" hidden>
+    <div class="auth-card settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <button class="settings-close" id="settings-close" type="button" aria-label="关闭设置">×</button>
+      <p class="auth-kicker">ACCOUNT</p>
+      <h1 id="settings-title">账号设置</h1>
+
+      <form id="change-password-form">
+        <label>新密码<input id="change-password" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label>再输一次<input id="change-password-confirm" type="password" autocomplete="new-password" minlength="8" required></label>
+        <button class="auth-submit" type="submit">修改密码</button>
+        <p class="auth-error" id="change-password-error" role="alert"></p>
+        <p class="auth-success" id="change-password-message" role="status"></p>
+      </form>
+
+      <div class="settings-divider"></div>
+
+      <label class="setting-row">
+        <span>深色模式</span>
+        <input id="setting-theme" type="checkbox">
+      </label>
+      <label class="setting-row">
+        <span>新消息提示音</span>
+        <input id="setting-sound" type="checkbox">
+      </label>
+      <label class="setting-row">
+        <span>桌面通知</span>
+        <input id="setting-notify" type="checkbox">
+      </label>
+
+      <button class="settings-signout" id="signout-all" type="button">退出所有设备</button>
+    </div>
+  </section>
+
+  <section class="modal-screen" id="games-modal" hidden>
+    <div class="game-card" role="dialog" aria-modal="true" aria-labelledby="games-title">
+      <button class="modal-close" id="games-close" type="button" aria-label="关闭游戏">×</button>
+      <p class="auth-kicker">ARCADE</p>
+      <h1 id="games-title">玩点休闲小游戏</h1>
+      <div class="game-tabs" id="game-tabs" role="tablist" aria-label="选择游戏">
+        <button class="game-tab active" type="button" data-game="minesweeper" role="tab" aria-selected="true">扫雷 8×8</button>
+        <button class="game-tab" type="button" data-game="snake" role="tab" aria-selected="false">贪吃蛇 8×8</button>
+        <button class="game-tab" type="button" data-game="ttt" role="tab" aria-selected="false">井字棋</button>
+        <button class="game-tab" type="button" data-game="g2048" role="tab" aria-selected="false">2048 8×8</button>
+      </div>
+      <div class="game-stage" id="game-stage"></div>
+      <p class="game-help" id="game-help"></p>
+    </div>
+  </section>
+
+  <section class="modal-screen" id="commands-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="commands-title">
+      <button class="modal-close" id="commands-close" type="button" aria-label="关闭指令说明">×</button>
+      <p class="auth-kicker">COMMANDS</p>
+      <h1 id="commands-title">聊天指令</h1>
+      <p class="modal-copy">在聊天框输入下面这些，结果会直接发到聊天里，所有成员都能看到，也会保留在聊天记录。</p>
+      <div class="command-list">
+        <div class="command-item"><code>/dice</code><span>掷一个六面骰子</span></div>
+        <div class="command-item"><code>/coin</code><span>抛硬币，正面或反面</span></div>
+        <div class="command-item"><code>/rps</code><span>随机出一个手势，不比较输赢</span></div>
+        <div class="command-item"><code>/开心</code><span>发一个开心表情</span></div>
+        <div class="command-item"><code>/伤心</code><span>发一个伤心表情</span></div>
+        <div class="command-item"><code>/生气</code><span>发一个生气表情</span></div>
+        <div class="command-item"><code>/满足</code><span>发一个满足表情</span></div>
+        <div class="command-item"><code>/8ball 问题</code><span>随机回答一个问题</span></div>
+        <div class="command-item"><code>/help</code><span>打开这份说明</span></div>
+      </div>
+      <p class="modal-note">输入 <code>/</code> 后再写指令。未知指令不会发送；<code>/help</code> 只打开说明。</p>
+    </div>
+  </section>
+
+  <section class="modal-screen" id="create-room-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="create-room-title">
+      <button class="modal-close" id="create-room-close" type="button" aria-label="关闭">×</button>
+      <p class="auth-kicker">ROOMS</p>
+      <h1 id="create-room-title">新建群聊</h1>
+      <form id="create-room-form">
+        <label>群名<input id="create-room-name" type="text" maxlength="30" placeholder="例如：学习小组" required></label>
+        <div class="room-type-options">
+          <label class="room-type-option">
+            <input type="radio" name="room-type" value="temporary" checked>
+            <span><strong>临时群</strong><small>2 小时 · 最多 5 人 · 每天 2 次</small></span>
+          </label>
+          <label class="room-type-option">
+            <input type="radio" name="room-type" value="paid">
+            <span><strong>30 天群</strong><small>需要 30 天兑换码 · 最多 5 人</small></span>
+          </label>
+        </div>
+        <label id="paid-code-wrap" hidden>30 天兑换码<input id="paid-code" type="text" placeholder="SYZ-XXXX-XXXX"></label>
+        <button class="auth-submit" type="submit">创建</button>
+        <p class="auth-error" id="create-room-error" role="alert"></p>
+      </form>
+      <p class="modal-note">兑换码线下购买。管理员建群不受时间限制。</p>
+    </div>
+  </section>
+
+  <section class="modal-screen" id="room-settings-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="room-settings-title">
+      <button class="modal-close" id="room-settings-close" type="button" aria-label="关闭">×</button>
+      <p class="auth-kicker">ROOM</p>
+      <h1 id="room-settings-title">房间设置</h1>
+      <p class="modal-copy" id="room-settings-meta"></p>
+
+      <h2 class="modal-section-title">成员</h2>
+      <div class="room-member-list" id="room-members-list"></div>
+
+      <form class="inline-form" id="invite-form">
+        <input id="invite-username" type="text" placeholder="输入用户名" required>
+        <button type="submit">邀请</button>
+      </form>
+      <p class="modal-note" id="invite-hint"></p>
+
+      <div class="invite-link-box" id="invite-link-box">
+        <h2 class="modal-section-title">邀请链接</h2>
+        <div class="inline-form">
+          <input id="invite-link" type="text" readonly placeholder="生成后复制给朋友">
+          <button id="create-invite-link" type="button">生成</button>
+        </div>
+        <p class="modal-note">24 小时有效，只能使用一次；对方登录后自动进群。</p>
+      </div>
+
+      <div id="pending-wrap" hidden>
+        <h2 class="modal-section-title">待处理申请</h2>
+        <div class="pending-list" id="pending-list"></div>
+      </div>
+
+      <div class="room-code-box" id="room-code-box">
+        <div id="capacity-box">
+          <h2 class="modal-section-title">扩容到 10 人</h2>
+          <form class="inline-form" id="capacity-form">
+            <input id="capacity-code" type="text" placeholder="容量兑换码">
+            <button type="submit">扩容</button>
+          </form>
+        </div>
+        <div id="renew-box">
+          <h2 class="modal-section-title">续期 / 升级 30 天</h2>
+          <form class="inline-form" id="renew-form">
+            <input id="renew-code" type="text" placeholder="时长兑换码">
+            <button type="submit">续期</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="room-danger">
+        <button class="room-danger-button" id="leave-room" type="button">退出房间</button>
+        <button class="room-danger-button" id="dissolve-room" type="button">解散房间</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="chat-toast" id="chat-toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/vendor/supabase.js"></script>
+  <script src="assets/games.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
