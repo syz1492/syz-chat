@@ -2395,3 +2395,28 @@ html[data-theme="dark"] .redeem-card {
 .composer textarea:disabled {
   background: transparent;
 }
+
+/* Keep normal chat text in bubbles; special emoji/coin visuals stay minimal. */
+.message-body {
+  padding: 8px 11px;
+  border: 1px solid var(--line-soft);
+  border-radius: 3px;
+  background: #f4f1e8;
+  color: #30342d;
+}
+
+.message.mine .message-body {
+  border-color: #c9d8cf;
+  background: #e7efe8;
+  text-align: left;
+}
+
+html[data-theme="dark"] .message-body {
+  border-color: #3d4438;
+  background: #2b3027;
+  color: #eee9dd;
+}
+
+html[data-theme="dark"] .message.mine .message-body {
+  background: #2d3b35;
+}
