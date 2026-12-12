@@ -35,18 +35,6 @@
 
   <main class="chat-layout">
     <section class="chat-panel" aria-label="聊天室">
-      <aside class="chat-rail" aria-label="聊天工具">
-        <button class="rail-tool" id="open-games" type="button" title="休闲游戏">
-          <span>🎮</span><small>游戏</small>
-        </button>
-        <button class="rail-tool" id="open-commands" type="button" title="查看聊天指令">
-          <span>📖</span><small>指令</small>
-        </button>
-        <button class="rail-tool rail-tool-bottom" id="open-redeem" type="button" title="兑换码">
-          <span>🎟️</span><small>兑换</small>
-        </button>
-      </aside>
-
       <div class="chat-main">
         <div class="frozen-banner" id="frozen-banner" hidden>
           账号已被冻结，只能查看消息。
@@ -95,6 +83,11 @@
       <ul class="online-list" id="online-list" aria-label="在线成员"></ul>
       <p class="admin-presence" id="admin-presence" hidden>管理员在线</p>
       <hr>
+      <div class="chat-tools" aria-label="聊天工具">
+        <button class="chat-tool" id="open-games" type="button"><span>🎮</span>游戏</button>
+        <button class="chat-tool" id="open-commands" type="button"><span>📖</span>指令</button>
+        <button class="chat-tool" id="open-redeem" type="button"><span>🎟️</span>兑换</button>
+      </div>
     </aside>
   </main>
 
