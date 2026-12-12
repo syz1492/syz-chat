@@ -3,9 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>SYZ Chat — 朋友聊天室</title>
   <meta name="description" content="SYZ Chat，一个开放注册的小聊天室。">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#f7f5ef">
+  <script src="assets/theme.js"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icon.svg">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f7f5ef'/%3E%3Ctext x='4' y='22' font-family='monospace' font-size='14' fill='%232f4a7a'%3Esyz%3C/text%3E%3C/svg%3E">
@@ -33,7 +36,7 @@
   <main class="chat-layout">
     <section class="chat-panel" aria-label="聊天室">
       <aside class="chat-rail" aria-label="聊天工具">
-        <button class="rail-tool" id="open-games" type="button" title="玩点休闲小游戏">
+        <button class="rail-tool" id="open-games" type="button" title="休闲游戏">
           <span>🎮</span><small>游戏</small>
         </button>
         <button class="rail-tool" id="open-commands" type="button" title="查看聊天指令">
@@ -87,14 +90,8 @@
         <div><dt>长度</dt><dd>2000 字</dd></div>
       </dl>
       <ul class="online-list" id="online-list" aria-label="在线成员"></ul>
+      <p class="admin-presence" id="admin-presence" hidden>管理员在线</p>
       <hr>
-      <h2>规则</h2>
-      <ul>
-        <li>禁止广告和垃圾信息。</li>
-        <li>禁止违法或让人不适的内容。</li>
-        <li>违规会被删消息或冻结账号。</li>
-      </ul>
-      <p class="side-note">开放注册，拿到网址的人都能加入。</p>
     </aside>
   </main>
 
@@ -102,7 +99,6 @@
     <div class="auth-card">
       <p class="auth-kicker">SYZ CHAT</p>
       <h1>进入聊天室</h1>
-      <p class="auth-copy" id="auth-copy">有邮箱的用邮箱登录；没有邮箱的用管理员给的用户名。也可以直接注册。</p>
 
       <div class="auth-tabs" id="auth-tabs" role="tablist" aria-label="登录或注册">
         <button class="auth-tab active" id="tab-login" type="button" role="tab" aria-selected="true" data-tab="login">登录</button>
@@ -113,7 +109,9 @@
         <label>用户名或邮箱<input id="login-email" type="text" autocomplete="username" placeholder="例如 xiaoming 或 xiaoming@example.com" required></label>
         <label>密码<input id="login-password" type="password" autocomplete="current-password" required></label>
         <button class="auth-submit" type="submit">登录</button>
+        <button class="auth-text-button" id="login-forgot" type="button">忘记密码？</button>
         <p class="auth-error" id="auth-error" role="alert"></p>
+        <p class="auth-success" id="login-message" role="status"></p>
       </form>
 
       <form id="register-form" hidden>
@@ -136,9 +134,9 @@
 
   <section class="auth-screen" id="password-screen" hidden>
     <form class="auth-card" id="password-form">
-      <p class="auth-kicker">邀请已接受</p>
-      <h1>设置你的密码</h1>
-      <p class="auth-copy">设置之后，下次可以直接用邮箱和密码登录。</p>
+      <p class="auth-kicker" id="password-kicker">邀请已接受</p>
+      <h1 id="password-title">设置你的密码</h1>
+      <p class="auth-copy" id="password-copy">设置之后，可以直接用邮箱和密码登录。</p>
       <label>新密码<input id="new-password" type="password" autocomplete="new-password" minlength="8" required></label>
       <label>再输一次<input id="new-password-confirm" type="password" autocomplete="new-password" minlength="8" required></label>
       <button class="auth-submit" type="submit">保存密码</button>
@@ -162,9 +160,11 @@
       <h1 id="settings-title">账号设置</h1>
 
       <form id="change-password-form">
+        <label>当前密码<input id="change-password-old" type="password" autocomplete="current-password" required></label>
         <label>新密码<input id="change-password" type="password" autocomplete="new-password" minlength="8" required></label>
         <label>再输一次<input id="change-password-confirm" type="password" autocomplete="new-password" minlength="8" required></label>
         <button class="auth-submit" type="submit">修改密码</button>
+        <button class="auth-text-button" id="settings-forgot" type="button">忘记密码？</button>
         <p class="auth-error" id="change-password-error" role="alert"></p>
         <p class="auth-success" id="change-password-message" role="status"></p>
       </form>
@@ -183,6 +183,10 @@
         <span>桌面通知</span>
         <input id="setting-notify" type="checkbox">
       </label>
+      <label class="setting-row" id="admin-presence-row" hidden>
+        <span>在公共大厅显示管理员在线</span>
+        <input id="setting-admin-visible" type="checkbox">
+      </label>
 
       <button class="settings-signout" id="signout-all" type="button">退出所有设备</button>
     </div>
@@ -192,7 +196,7 @@
     <div class="game-card" role="dialog" aria-modal="true" aria-labelledby="games-title">
       <button class="modal-close" id="games-close" type="button" aria-label="关闭游戏">×</button>
       <p class="auth-kicker">ARCADE</p>
-      <h1 id="games-title">玩点休闲小游戏</h1>
+      <h1 id="games-title">休闲游戏</h1>
       <div class="game-tabs" id="game-tabs" role="tablist" aria-label="选择游戏">
         <button class="game-tab active" type="button" data-game="minesweeper" role="tab" aria-selected="true">扫雷 8×8</button>
         <button class="game-tab" type="button" data-game="snake" role="tab" aria-selected="false">贪吃蛇 8×8</button>
@@ -209,7 +213,6 @@
       <button class="modal-close" id="commands-close" type="button" aria-label="关闭指令说明">×</button>
       <p class="auth-kicker">COMMANDS</p>
       <h1 id="commands-title">聊天指令</h1>
-      <p class="modal-copy">在聊天框输入下面这些，结果会直接发到聊天里，所有成员都能看到，也会保留在聊天记录。</p>
       <div class="command-list">
         <div class="command-item"><code>/dice</code><span>掷一个六面骰子</span></div>
         <div class="command-item"><code>/coin</code><span>抛硬币，正面或反面</span></div>
@@ -218,7 +221,7 @@
         <div class="command-item"><code>/伤心</code><span>发一个伤心表情</span></div>
         <div class="command-item"><code>/生气</code><span>发一个生气表情</span></div>
         <div class="command-item"><code>/满足</code><span>发一个满足表情</span></div>
-        <div class="command-item"><code>/8ball 问题</code><span>随机回答一个问题</span></div>
+        <div class="command-item"><code>/8ball 问题</code><span>电脑会回答你的问题</span></div>
         <div class="command-item"><code>/help</code><span>打开这份说明</span></div>
       </div>
       <p class="modal-note">输入 <code>/</code> 后再写指令。未知指令不会发送；<code>/help</code> 只打开说明。</p>
@@ -232,16 +235,17 @@
       <h1 id="create-room-title">新建群聊</h1>
       <form id="create-room-form">
         <label>群名<input id="create-room-name" type="text" maxlength="30" placeholder="例如：学习小组" required></label>
-        <div class="room-type-options">
+        <div class="room-type-options" id="room-type-options">
           <label class="room-type-option">
             <input type="radio" name="room-type" value="temporary" checked>
-            <span><strong>临时群</strong><small>2 小时 · 最多 5 人 · 每天 2 次</small></span>
+            <span><strong>临时群</strong><small>2 小时 ； 最多 5 人 ； 每天 2 次</small></span>
           </label>
           <label class="room-type-option">
             <input type="radio" name="room-type" value="paid">
-            <span><strong>30 天群</strong><small>需要 30 天兑换码 · 最多 5 人</small></span>
+            <span><strong>30 天群</strong><small>需要 30 天兑换码 ； 最多 5 人</small></span>
           </label>
         </div>
+        <p class="modal-note" id="admin-room-note" hidden>管理员建群：永久有效、人数不限。</p>
         <label id="paid-code-wrap" hidden>30 天兑换码<input id="paid-code" type="text" placeholder="SYZ-XXXX-XXXX"></label>
         <button class="auth-submit" type="submit">创建</button>
         <p class="auth-error" id="create-room-error" role="alert"></p>

@@ -30,6 +30,7 @@
   const refreshButton = $("#refresh-all");
   const userSearch = $("#user-search");
   const userFilter = $("#user-filter");
+  const freezeDuration = $("#freeze-duration");
   const messageSearch = $("#message-search");
   const codeForm = $("#code-form");
   const codeKind = $("#code-kind");
@@ -172,11 +173,11 @@
       const row = document.createElement("tr");
       appendCell(row, profile.username);
       appendCell(row, profile.role);
-      appendCell(
-        row,
-        profile.status,
-        profile.status === "frozen" ? "status-frozen" : "status-active"
-      );
+      const frozen = profile.status === "frozen";
+      const frozenText = frozen
+        ? (profile.frozen_until ? "已冻结至 " + formatTime(profile.frozen_until) : "永久冻结")
+        : "正常";
+      appendCell(row, frozenText, frozen ? "status-frozen" : "status-active");
       appendCell(row, formatTime(profile.created_at));
 
       const actions = document.createElement("td");
@@ -211,7 +212,13 @@
       appendCell(row, room.name);
       appendCell(row, roomType(room));
       appendCell(row, room.owner_id ? profileName(room.owner_id) : "—");
-      appendCell(row, String(roomMembers.get(room.id) || 0) + " / " + room.max_members);
+      const count = roomMembers.get(room.id) || 0;
+      const capacity = room.kind === "public"
+        ? "所有人"
+        : Number(room.max_members) >= 1000000
+          ? String(count) + " 人 · 不限"
+          : String(count) + " / " + room.max_members;
+      appendCell(row, capacity);
       appendCell(row, room.kind === "permanent" || room.kind === "public"
         ? "—"
         : formatTime(room.expires_at));
@@ -354,10 +361,13 @@
     if (refreshButton) refreshButton.disabled = true;
 
     try {
+      try {
+        await client.rpc("cleanup_expired_freezes");
+      } catch (error) {}
       const [userResult, messageResult, countResult, auditResult, roomResult, memberResult, codeResult] = await Promise.all([
         client
           .from("profiles")
-          .select("id, username, role, status, created_at")
+          .select("*")
           .order("created_at", { ascending: true }),
         client
           .from("messages")
@@ -429,12 +439,21 @@
 
   async function freezeUser(id, nextStatus, username) {
     const verb = nextStatus === "frozen" ? "冻结" : "解冻";
-    if (!window.confirm(`确定${verb} ${username} 吗？`)) return;
+    const minutes = nextStatus === "frozen" && freezeDuration ? Number(freezeDuration.value) : 0;
+    const until = nextStatus === "frozen" && minutes > 0
+      ? new Date(Date.now() + minutes * 60000).toISOString()
+      : null;
+    const durationText = nextStatus !== "frozen"
+      ? ""
+      : minutes > 0
+        ? ` ${minutes >= 1440 ? Math.round(minutes / 1440) + " 天" : minutes >= 60 ? Math.round(minutes / 60) + " 小时" : minutes + " 分钟"}`
+        : "（永久）";
+    if (!window.confirm(`确定${verb} ${username}${durationText}吗？`)) return;
 
     setMessage("");
     const { error } = await client
       .from("profiles")
-      .update({ status: nextStatus })
+      .update({ status: nextStatus, frozen_until: until })
       .eq("id", id);
 
     if (error) {
@@ -443,7 +462,10 @@
     }
 
     try {
-      await audit(nextStatus === "frozen" ? "freeze" : "unfreeze", id, { username });
+      await audit(nextStatus === "frozen" ? "freeze" : "unfreeze", id, {
+        username,
+        frozen_until: until,
+      });
     } catch (error) {
       setMessage("操作成功，但审计日志写入失败：" + error.message);
     }
@@ -459,7 +481,7 @@
     const { error } = await client
       .from("messages")
       .update({
-        body: "这条消息已被管理员删除",
+        body: "该消息已被删除",
         deleted_at: new Date().toISOString(),
       })
       .eq("id", id);
@@ -641,7 +663,7 @@
   async function loadAdminProfile(id) {
     const { data, error } = await client
       .from("profiles")
-      .select("id, username, role, status")
+      .select("*")
       .eq("id", id)
       .maybeSingle();
     if (error) throw error;

@@ -70,6 +70,7 @@ Region 选 Auto，或者 Singapore / Tokyo。
 2. 全选复制
 3. 粘进 SQL Editor
 4. 点 **Run**
+5. 再运行一次 `chat_site/supabase/update_2026-12.sql`
 
 如果之前已经跑过旧版 schema：
 
@@ -77,8 +78,10 @@ Region 选 Auto，或者 Singapore / Tokyo。
 2. 复制、粘贴、Run
 3. 再打开 `chat_site/supabase/upgrade_v2.sql`
 4. 复制、粘贴、Run
+5. 最后打开 `chat_site/supabase/update_2026-12.sql`
+6. 复制、粘贴、Run
 
-`upgrade_v2.sql` 包含私密房间、兑换码、表情回应、邀请链接和最新修正。**旧项目不跑这个，房间列表、兑换码、表情和邀请链接会用不了。**
+`upgrade_v2.sql` 包含私密房间、兑换码、邀请链接和最新修正；`update_2026-12.sql` 包含定时冻结、永久且人数不限的管理员群、公共大厅人数调整，以及消息删除样式所需的最新数据库变更。**旧项目不跑这些，相关功能会用不了。**
 
 这个脚本会：
 

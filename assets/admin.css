@@ -257,6 +257,61 @@
   text-decoration: none;
 }
 
+html[data-theme="dark"] .admin-stats div,
+html[data-theme="dark"] .admin-tools input,
+html[data-theme="dark"] .admin-tools select {
+  border-color: var(--line);
+  background: #242820;
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .admin-stats span {
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .admin-block {
+  border-top-color: var(--line-soft);
+}
+
+html[data-theme="dark"] .admin-table th,
+html[data-theme="dark"] .admin-table td {
+  border-color: var(--line-soft);
+}
+
+html[data-theme="dark"] .admin-refresh,
+html[data-theme="dark"] .admin-table button {
+  border-color: var(--line);
+  color: var(--ink-soft);
+}
+
+html[data-theme="dark"] .admin-refresh:hover,
+html[data-theme="dark"] .admin-table button:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+html[data-theme="dark"] .admin-table button.danger:hover {
+  color: #e2a293;
+  border-color: #e2a293;
+}
+
+html[data-theme="dark"] .admin-code-message {
+  color: #e2a293;
+}
+
+html[data-theme="dark"] .admin-code-message.ok,
+html[data-theme="dark"] .status-active {
+  color: #8fc7a7;
+}
+
+html[data-theme="dark"] .status-frozen {
+  color: #e2a293;
+}
+
+html[data-theme="dark"] .admin-message {
+  color: #e2a293;
+}
+
 @media (max-width: 720px) {
   .admin-layout {
     width: calc(100% - 20px);

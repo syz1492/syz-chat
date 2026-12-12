@@ -1,5 +1,6 @@
 -- SYZ Chat: Supabase schema
 -- Run this once in Supabase SQL Editor.
+-- Then run update_2026-12.sql for timed freezes and the latest room rules.
 -- After the first user signs in, grant yourself admin with the SQL at the bottom.
 
 create extension if not exists pgcrypto;

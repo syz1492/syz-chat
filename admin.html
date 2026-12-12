@@ -3,8 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>管理 — SYZ Chat</title>
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#f7f5ef">
+  <script src="assets/theme.js"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f7f5ef'/%3E%3Ctext x='4' y='22' font-family='monospace' font-size='14' fill='%232f4a7a'%3Esyz%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="assets/base.css">
   <link rel="stylesheet" href="assets/chat.css">
@@ -60,7 +63,6 @@
     <section class="admin-block">
       <div class="admin-block-head">
         <h2>兑换码</h2>
-        <span>1 元一个，线下收款；绑定用户名，一次性使用。</span>
       </div>
       <form class="admin-tools" id="code-form">
         <select id="code-kind">
@@ -68,7 +70,7 @@
           <option value="capacity_10">扩容到 10 人</option>
         </select>
         <input id="code-username" type="text" placeholder="指定用户名" required>
-        <input id="code-note" type="text" placeholder="备注，例如 1元">
+        <input id="code-note" type="text" placeholder="备注">
         <button class="admin-generate" type="submit">生成兑换码</button>
       </form>
       <p class="admin-code-message" id="code-message" role="status"></p>
@@ -85,7 +87,7 @@
     <section class="admin-block">
       <div class="admin-block-head">
         <h2>成员</h2>
-        <span>冻结后不能发消息，但还能查看。</span>
+        <span>冻结后不能发消息，但还能查看；可在右侧选择冻结时长。</span>
       </div>
       <div class="admin-tools">
         <input id="user-search" type="search" placeholder="搜索成员名">
@@ -93,6 +95,15 @@
           <option value="all">全部状态</option>
           <option value="active">正常</option>
           <option value="frozen">已冻结</option>
+        </select>
+        <select id="freeze-duration" title="冻结时长">
+          <option value="5">冻结 5 分钟</option>
+          <option value="30">冻结 30 分钟</option>
+          <option value="60">冻结 1 小时</option>
+          <option value="360">冻结 6 小时</option>
+          <option value="1440" selected>冻结 1 天</option>
+          <option value="10080">冻结 7 天</option>
+          <option value="0">永久冻结</option>
         </select>
       </div>
       <div class="table-wrap">
@@ -108,7 +119,6 @@
     <section class="admin-block">
       <div class="admin-block-head">
         <h2>最近消息</h2>
-        <span>删除是软删除，消息会显示为已删除。</span>
       </div>
       <div class="admin-tools">
         <input id="message-search" type="search" placeholder="搜索消息或成员">
@@ -145,41 +155,6 @@
           <tbody id="audit-body"></tbody>
         </table>
       </div>
-    </section>
-
-    <section class="admin-block admin-invite">
-      <h2>邀请 / 添加成员（可选）</h2>
-      <p>
-        开放注册，网址发给朋友即可。也可以在 Supabase 后台邀请特定邮箱：
-        <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">打开 Supabase Dashboard</a>
-      </p>
-      <ol>
-        <li>打开 Supabase 项目</li>
-        <li>Authentication → Users → Invite user</li>
-        <li>填朋友邮箱</li>
-        <li>朋友点邮件里的链接，会跳到聊天室设置密码</li>
-      </ol>
-      <p class="small">
-        默认邮件服务有频率限制，十来人够用；人多后建议配置自己的 SMTP。
-      </p>
-    </section>
-
-    <section class="admin-block admin-invite">
-      <h2>给没有邮箱的同学开账号</h2>
-      <p>在 Supabase 后台直接建一个“用户名账号”，然后线下把用户名和临时密码给他：</p>
-      <ol>
-        <li>Authentication → Users → Add user</li>
-        <li>Email 填 <code>用户名@syz-chat.local</code>，例如 <code>xiaoming@syz-chat.local</code></li>
-        <li>Password 填一个临时密码</li>
-        <li>勾选 Auto Confirm User</li>
-        <li>告诉对方：用户名 <code>xiaoming</code>，密码是临时密码</li>
-      </ol>
-      <p class="small">
-        对方登录时直接输 <code>xiaoming</code>，前端会自动补成
-        <code>xiaoming@syz-chat.local</code>。如果 Supabase 不接受这个域名，把
-        <code>config.js</code> 里的 <code>usernameDomain</code> 改成
-        <code>example.com</code>，再用 <code>xiaoming@example.com</code> 建账号。
-      </p>
     </section>
   </main>
 

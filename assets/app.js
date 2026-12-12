@@ -15,9 +15,13 @@
   const authScreen = $("#auth-screen");
   const passwordScreen = $("#password-screen");
   const authError = $("#auth-error");
+  const loginMessage = $("#login-message");
   const registerError = $("#register-error");
   const registerMessage = $("#register-message");
   const passwordError = $("#password-error");
+  const passwordKicker = $("#password-kicker");
+  const passwordTitle = $("#password-title");
+  const passwordCopy = $("#password-copy");
   const loginForm = $("#login-form");
   const registerForm = $("#register-form");
   const passwordForm = $("#password-form");
@@ -50,11 +54,17 @@
   const settingsScreen = $("#settings-screen");
   const settingsClose = $("#settings-close");
   const changePasswordForm = $("#change-password-form");
+  const changePasswordOld = $("#change-password-old");
   const changePasswordError = $("#change-password-error");
   const changePasswordMessage = $("#change-password-message");
+  const loginForgot = $("#login-forgot");
+  const settingsForgot = $("#settings-forgot");
   const themeToggle = $("#setting-theme");
   const soundToggle = $("#setting-sound");
   const notifyToggle = $("#setting-notify");
+  const adminPresenceRow = $("#admin-presence-row");
+  const adminVisibleToggle = $("#setting-admin-visible");
+  const adminPresence = $("#admin-presence");
   const signoutAllButton = $("#signout-all");
   const gamesButton = $("#open-games");
   const commandsButton = $("#open-commands");
@@ -71,6 +81,8 @@
   const createRoomClose = $("#create-room-close");
   const createRoomForm = $("#create-room-form");
   const createRoomError = $("#create-room-error");
+  const roomTypeOptions = $("#room-type-options");
+  const adminRoomNote = $("#admin-room-note");
   const paidCodeWrap = $("#paid-code-wrap");
   const roomSettingsModal = $("#room-settings-modal");
   const roomSettingsClose = $("#room-settings-close");
@@ -117,11 +129,12 @@
   let roomSwitching = false;
   let unreadRooms = new Set();
   let pendingRooms = new Set();
-  let reactions = new Map();
   let lastCleanupAt = 0;
   const lastReadWrite = new Map();
   let expiryWarnedRoom = "";
   let captchaCode = "";
+  let adminVisible = storageGet("syz_chat_admin_visible") !== "0";
+  let freezeTimer = 0;
   const pageTitle = document.title || "SYZ Chat";
 
   function storageGet(key) {
@@ -165,6 +178,7 @@
     showOnly(authScreen);
     switchAuthTab("login");
     if (authError) authError.textContent = message || "";
+    if (loginMessage) loginMessage.textContent = "";
     if (registerError) registerError.textContent = "";
     if (registerMessage) registerMessage.textContent = "";
     if (userArea) userArea.hidden = true;
@@ -189,6 +203,7 @@
       tabRegister.setAttribute("aria-selected", String(registering));
     }
     if (authError) authError.textContent = "";
+    if (loginMessage) loginMessage.textContent = "";
     if (registerError) registerError.textContent = "";
     if (registerMessage) registerMessage.textContent = "";
   }
@@ -237,6 +252,14 @@
   }
 
   function showPassword() {
+    const recovery = (hashParams.get("type") || initialQuery.get("type")) === "recovery";
+    if (passwordKicker) passwordKicker.textContent = recovery ? "RESET PASSWORD" : "邀请已接受";
+    if (passwordTitle) passwordTitle.textContent = recovery ? "重置你的密码" : "设置你的密码";
+    if (passwordCopy) {
+      passwordCopy.textContent = recovery
+        ? "输入两次新密码。保存后就可以用新密码登录。"
+        : "设置之后，可以直接用邮箱和密码登录。";
+    }
     showOnly(passwordScreen);
     if (passwordError) passwordError.textContent = "";
   }
@@ -285,7 +308,7 @@
     for (let attempt = 0; attempt < 8; attempt += 1) {
       const { data, error } = await client
         .from("profiles")
-        .select("id, username, role, status, created_at")
+        .select("*")
         .eq("id", id)
         .maybeSingle();
 
@@ -296,19 +319,54 @@
     return null;
   }
 
-  function setFrozen(frozen) {
-    const isFrozen = Boolean(frozen);
-    if (frozenBanner) frozenBanner.hidden = !isFrozen;
+  function profileFrozen(profile) {
+    if (!profile || profile.status !== "frozen") return false;
+    if (profile.frozen_until && Date.parse(profile.frozen_until) <= Date.now()) return false;
+    return true;
+  }
+
+  function scheduleFreezeRefresh(profile) {
+    clearTimeout(freezeTimer);
+    if (!profile || profile.status !== "frozen" || !profile.frozen_until) return;
+    const wait = Date.parse(profile.frozen_until) - Date.now();
+    if (!Number.isFinite(wait)) return;
+    freezeTimer = window.setTimeout(async () => {
+      if (!currentUser) return;
+      try {
+        await client.rpc("cleanup_expired_freezes");
+        const refreshed = await loadProfile(currentUser.id);
+        if (refreshed) {
+          currentProfile = refreshed;
+          setFrozen(refreshed);
+        }
+      } catch (error) {
+        setFrozen(currentProfile);
+      }
+    }, Math.max(80, wait + 100));
+  }
+
+  function setFrozen(value) {
+    const profile = value && typeof value === "object" ? value : currentProfile;
+    const isFrozen = typeof value === "boolean" ? value : profileFrozen(profile);
+    if (frozenBanner) {
+      frozenBanner.hidden = !isFrozen;
+      if (isFrozen) {
+        frozenBanner.textContent = profile && profile.frozen_until
+          ? "账号已被冻结至 " + formatTime(profile.frozen_until) + "，只能查看消息。"
+          : "账号已被冻结，只能查看消息。";
+      }
+    }
     if (input) {
       input.disabled = isFrozen;
       input.placeholder = isFrozen ? "账号已冻结，无法发言。" : "说点什么…";
     }
+    scheduleFreezeRefresh(profile);
     updateComposerState();
   }
 
   function updateComposerState() {
     if (!sendButton) return;
-    const isFrozen = !currentProfile || currentProfile.status === "frozen";
+    const isFrozen = !currentProfile || profileFrozen(currentProfile);
     sendButton.disabled = isFrozen || !input.value.trim();
   }
 
@@ -375,20 +433,34 @@
   }
 
   function updatePresence() {
-    if (!channel || !onlineCount) return;
+    if (!channel) {
+      if (adminPresence) adminPresence.hidden = true;
+      if (onlineCount) onlineCount.textContent = "—";
+      if (onlineList) onlineList.innerHTML = "";
+      return;
+    }
     const state = channel.presenceState ? channel.presenceState() : {};
     const seen = new Set();
     const users = [];
+    const adminNames = new Set();
     Object.values(state).forEach((entries) => {
       (entries || []).forEach((entry) => {
         const id = entry.user_id;
-        if (!id || seen.has(id) || entry.role === "admin") return;
+        if (!id || seen.has(id)) return;
         seen.add(id);
+        const profile = profiles.get(id);
+        const isAdmin = entry.role === "admin" && (!profile || profile.role === "admin");
+        if (isAdmin) {
+          if (entry.show_admin !== false) {
+            adminNames.add(entry.username || "管理员");
+          }
+          return;
+        }
         users.push(entry.username || "成员");
       });
     });
     presenceUsers = users;
-    onlineCount.textContent = String(users.length);
+    if (onlineCount) onlineCount.textContent = String(users.length);
     if (onlineList) {
       onlineList.innerHTML = "";
       users.slice(0, 12).forEach((name) => {
@@ -396,6 +468,15 @@
         item.textContent = name;
         onlineList.appendChild(item);
       });
+    }
+    if (adminPresence) {
+      const show = Boolean(currentRoom && currentRoom.kind === "public" && adminNames.size);
+      adminPresence.hidden = !show;
+      if (show) {
+        adminPresence.textContent = adminNames.size === 1
+          ? "管理员 " + Array.from(adminNames)[0] + " 在线"
+          : "管理员在线";
+      }
     }
   }
 
@@ -409,6 +490,10 @@
     if (notifyToggle) {
       notifyToggle.checked = notifyEnabled && "Notification" in window && Notification.permission === "granted";
     }
+    if (adminPresenceRow) {
+      adminPresenceRow.hidden = !(currentProfile && currentProfile.role === "admin");
+    }
+    if (adminVisibleToggle) adminVisibleToggle.checked = adminVisible;
   }
 
   function closeSettings() {
@@ -514,6 +599,13 @@
     return minutes + "分 " + String(seconds).padStart(2, "0") + "秒";
   }
 
+  function memberLimitText(room) {
+    if (!room) return "";
+    if (room.kind === "public") return "所有人";
+    if (Number(room.max_members) >= 1000000) return "人数不限";
+    return room.max_members + " 人上限";
+  }
+
   function updateRoomHeader() {
     if (!currentRoom) return;
     if (roomTitle) {
@@ -525,7 +617,7 @@
       } else {
         const expiry = currentRoom.expires_at ? "剩余 " + remainingText(currentRoom.expires_at) : "永久";
         roomMeta.textContent = roomTypeLabel(currentRoom) + " · " + expiry +
-          " · " + currentRoom.max_members + " 人上限";
+          " · " + memberLimitText(currentRoom);
       }
     }
     const hideSettings = currentRoom.kind === "public" && currentProfile?.role !== "admin";
@@ -533,6 +625,7 @@
     const mobileSettings = $("#open-room-settings-mobile");
     if (mobileSettings) mobileSettings.hidden = hideSettings;
     if (roomSelect) roomSelect.value = currentRoom.id;
+    updatePresence();
   }
 
   function renderRooms() {
@@ -693,6 +786,9 @@
     createRoomModal.hidden = false;
     if (createRoomError) createRoomError.textContent = "";
     createRoomForm.reset();
+    const isAdmin = Boolean(currentProfile && currentProfile.role === "admin");
+    if (roomTypeOptions) roomTypeOptions.hidden = isAdmin;
+    if (adminRoomNote) adminRoomNote.hidden = !isAdmin;
     paidCodeWrap.hidden = true;
     const paidCode = $("#paid-code");
     if (paidCode) {
@@ -757,7 +853,7 @@
     if (text.includes("not_renewable")) return "这个房间不能续期。";
     if (text.includes("public_room")) return "公共大厅不能这样操作。";
     if (text.includes("invalid_room_name")) return "群名需要 1～30 个字。";
-    if (text.includes("does not exist")) return "数据库还没升级，先跑 upgrade_v2.sql。";
+    if (text.includes("does not exist")) return "数据库还没升级，先跑 upgrade_v2.sql 和 update_2026-12.sql。";
     if (text.includes("permission denied") || text.includes("JWT")) return "没有权限，重新登录一次。";
     return text || "操作失败。";
   }
@@ -790,10 +886,16 @@
     const members = memberResult.data || [];
     if (roomSettingsMeta) {
       const expiry = room.expires_at ? "剩余 " + remainingText(room.expires_at) : "永久";
-      roomSettingsMeta.textContent =
-        roomTypeLabel(room) + " · " + expiry +
-        " · " + members.length + " / " + room.max_members + " 人" +
-        (isAdmin && !isOwner ? " · 管理员旁听，不占人数" : "");
+      if (room.kind === "public") {
+        roomSettingsMeta.textContent = "公共大厅 · 所有人都能加入，不限人数。";
+      } else {
+        const limit = Number(room.max_members) >= 1000000
+          ? "人数不限"
+          : members.length + " / " + room.max_members + " 人";
+        roomSettingsMeta.textContent =
+          roomTypeLabel(room) + " · " + expiry + " · " + limit +
+          (isAdmin && !isOwner ? " · 管理员旁听，不占人数" : "");
+      }
     }
 
     if (roomMembersList) {
@@ -891,8 +993,11 @@
     event.preventDefault();
     if (createRoomError) createRoomError.textContent = "";
     const name = $("#create-room-name").value.trim();
-    const type = createRoomForm.querySelector('input[name="room-type"]:checked').value;
-    const code = $("#paid-code").value.trim();
+    const isAdmin = Boolean(currentProfile && currentProfile.role === "admin");
+    const type = isAdmin
+      ? "temporary"
+      : createRoomForm.querySelector('input[name="room-type"]:checked').value;
+    const code = isAdmin ? "" : $("#paid-code").value.trim();
 
     if (!name) {
       createRoomError.textContent = "请填写群名。";
@@ -913,7 +1018,7 @@
       closeCreateRoom();
       await loadRooms();
       await switchRoom(data, true);
-      showToast("房间已创建。");
+      showToast(isAdmin ? "永久群已创建，人数不限。" : "房间已创建。");
     } finally {
       button.disabled = false;
       button.textContent = "创建";
@@ -1249,99 +1354,6 @@
     return currentUser && message.user_id === currentUser.id;
   }
 
-  const REACTION_EMOJIS = ["👍", "❤️", "😂", "😮"];
-
-  async function loadReactions(messageIds, merge) {
-    if (!merge) reactions = new Map();
-    if (!messageIds.length) return;
-    const { data, error } = await client
-      .from("message_reactions")
-      .select("message_id, user_id, emoji")
-      .in("message_id", messageIds);
-    if (error) return;
-    (data || []).forEach((row) => {
-      const key = String(row.message_id);
-      if (!reactions.has(key)) reactions.set(key, new Map());
-      const map = reactions.get(key);
-      if (!map.has(row.emoji)) map.set(row.emoji, { count: 0, mine: false });
-      const item = map.get(row.emoji);
-      item.count += 1;
-      if (currentUser && row.user_id === currentUser.id) item.mine = true;
-    });
-  }
-
-  function reactionState(messageId, emoji) {
-    const map = reactions.get(String(messageId));
-    return (map && map.get(emoji)) || { count: 0, mine: false };
-  }
-
-  function updateReactionBar(messageId) {
-    const article = messageList.querySelector('[data-id="' + messageId + '"]');
-    if (!article) return;
-    article.querySelectorAll(".reaction-btn").forEach((button) => {
-      const state = reactionState(messageId, button.dataset.emoji);
-      button.classList.toggle("active", state.mine);
-      const count = button.querySelector(".reaction-count");
-      if (count) count.textContent = state.count > 0 ? String(state.count) : "";
-    });
-  }
-
-  function buildReactionBar(messageId) {
-    const bar = document.createElement("div");
-    bar.className = "reaction-bar";
-    REACTION_EMOJIS.forEach((emoji) => {
-      const state = reactionState(messageId, emoji);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "reaction-btn" + (state.mine ? " active" : "");
-      button.dataset.emoji = emoji;
-      button.title = "表情回应";
-      const icon = document.createElement("span");
-      icon.textContent = emoji;
-      const count = document.createElement("span");
-      count.className = "reaction-count";
-      count.textContent = state.count > 0 ? String(state.count) : "";
-      button.append(icon, count);
-      button.addEventListener("click", () => toggleReaction(messageId, emoji));
-      bar.appendChild(button);
-    });
-    return bar;
-  }
-
-  async function toggleReaction(messageId, emoji) {
-    if (!currentUser) return;
-    const key = String(messageId);
-    if (!reactions.has(key)) reactions.set(key, new Map());
-    const map = reactions.get(key);
-    const current = map.get(emoji) || { count: 0, mine: false };
-    const adding = !current.mine;
-    map.set(emoji, {
-      count: Math.max(0, current.count + (adding ? 1 : -1)),
-      mine: adding,
-    });
-    updateReactionBar(messageId);
-
-    const query = adding
-      ? client.from("message_reactions").insert({
-          message_id: messageId,
-          user_id: currentUser.id,
-          emoji,
-        })
-      : client
-          .from("message_reactions")
-          .delete()
-          .eq("message_id", messageId)
-          .eq("user_id", currentUser.id)
-          .eq("emoji", emoji);
-
-    const { error } = await query;
-    if (error) {
-      map.set(emoji, current);
-      updateReactionBar(messageId);
-      showToast(translateMessageError(error.message));
-    }
-  }
-
   const CHAT_DIE_PIPS = {
     1: [4],
     2: [0, 8],
@@ -1387,19 +1399,12 @@
   }
 
   function buildEmojiCard(icon, label, animate) {
-    const wrap = document.createElement("div");
-    wrap.className = "emoji-wrap";
-
     const face = document.createElement("span");
     face.className = "emoji-face" + (animate ? " animate" : "");
     face.textContent = icon;
-
-    const text = document.createElement("p");
-    text.className = "emoji-label";
-    text.textContent = label;
-
-    wrap.append(face, text);
-    return wrap;
+    face.title = label;
+    face.setAttribute("aria-label", label);
+    return face;
   }
 
   function buildCoinCard(result, animate) {
@@ -1444,11 +1449,24 @@
     return die;
   }
 
+  function buildDeletedNotice() {
+    const line = document.createElement("div");
+    line.className = "message-deleted";
+    line.textContent = "该消息已被删除";
+    return line;
+  }
+
   function buildMessage(message, animate) {
     const playAnimation = Boolean(animate);
     const article = document.createElement("article");
     article.className = "message" + (isMine(message) ? " mine" : "");
     article.dataset.id = String(message.id);
+
+    if (message.deleted_at) {
+      article.className = "message message-deleted";
+      article.appendChild(buildDeletedNotice());
+      return article;
+    }
 
     const avatar = document.createElement("div");
     avatar.className = "message-avatar";
@@ -1478,43 +1496,34 @@
     }
     head.appendChild(time);
 
-    if (message.deleted_at) {
-      article.classList.add("deleted");
+    const text = String(message.body || "");
+    const rpsMatch = /^(✊|✌️|✋) 随机手势：(石头|剪刀|布)$/.exec(text);
+    const emojiMatch = /^(😄|😢|😠|😌) (开心|伤心|生气|满足)$/.exec(text);
+    const coinMatch = /^🪙 抛出了(正面|反面)$/.exec(text);
+    const diceMatch = /^🎲 掷出了 ([1-6]) 点$/.exec(text);
+    if (emojiMatch) {
+      const emotion = { "开心": "happy", "伤心": "sad", "生气": "angry", "满足": "satisfied" }[emojiMatch[2]];
+      article.classList.add("message-emoji", "emotion-" + emotion);
+      content.append(head, buildEmojiCard(emojiMatch[1], emojiMatch[2], playAnimation));
+    } else if (rpsMatch) {
+      article.classList.add("message-rps");
+      content.append(head, buildRpsCard(rpsMatch, playAnimation));
+    } else if (coinMatch) {
+      article.classList.add("message-coin");
+      content.append(head, buildCoinCard(coinMatch[1], playAnimation));
+    } else if (diceMatch) {
+      article.classList.add("message-dice");
+      const label = document.createElement("p");
+      label.className = "message-body";
+      label.textContent = message.body;
+      content.append(head, buildChatDie(Number(diceMatch[1]), playAnimation), label);
+    } else {
       const body = document.createElement("p");
       body.className = "message-body";
-      body.textContent = "这条消息已被管理员删除";
+      body.textContent = message.body;
       content.append(head, body);
-    } else {
-      const text = String(message.body || "");
-      const rpsMatch = /^(✊|✌️|✋) 随机手势：(石头|剪刀|布)$/.exec(text);
-      const emojiMatch = /^(😄|😢|😠|😌) (开心|伤心|生气|满足)$/.exec(text);
-      const coinMatch = /^🪙 抛出了(正面|反面)$/.exec(text);
-      const diceMatch = /^🎲 掷出了 ([1-6]) 点$/.exec(text);
-      if (emojiMatch) {
-        const emotion = { "开心": "happy", "伤心": "sad", "生气": "angry", "满足": "satisfied" }[emojiMatch[2]];
-        article.classList.add("message-emoji", "emotion-" + emotion);
-        content.append(head, buildEmojiCard(emojiMatch[1], emojiMatch[2], playAnimation));
-      } else if (rpsMatch) {
-        article.classList.add("message-rps");
-        content.append(head, buildRpsCard(rpsMatch, playAnimation));
-      } else if (coinMatch) {
-        article.classList.add("message-coin");
-        content.append(head, buildCoinCard(coinMatch[1], playAnimation));
-      } else if (diceMatch) {
-        article.classList.add("message-dice");
-        const label = document.createElement("p");
-        label.className = "message-body";
-        label.textContent = message.body;
-        content.append(head, buildChatDie(Number(diceMatch[1]), playAnimation), label);
-      } else {
-        const body = document.createElement("p");
-        body.className = "message-body";
-        body.textContent = message.body;
-        content.append(head, body);
-      }
     }
 
-    if (!message.deleted_at) content.appendChild(buildReactionBar(message.id));
     article.append(avatar, content);
     return article;
   }
@@ -1567,29 +1576,15 @@
     if (!message) return;
     const article = messageList.querySelector('[data-id="' + message.id + '"]');
     if (!article) return;
-    article.classList.toggle("deleted", Boolean(message.deleted_at));
-    const die = article.querySelector(".chat-die");
-    const rps = article.querySelector(".rps-wrap");
-    const coin = article.querySelector(".coin-wrap");
-    const emoji = article.querySelector(".emoji-wrap");
     if (message.deleted_at) {
-      article.classList.remove(
-        "message-dice", "message-rps", "message-coin", "message-emoji",
-        "emotion-happy", "emotion-sad", "emotion-angry", "emotion-satisfied"
-      );
-      if (die) die.remove();
-      if (rps) rps.remove();
-      if (coin) coin.remove();
-      if (emoji) emoji.remove();
-      const bar = article.querySelector(".reaction-bar");
-      if (bar) bar.remove();
+      article.className = "message message-deleted";
+      article.innerHTML = "";
+      article.appendChild(buildDeletedNotice());
+      applyMessageSearch();
+      return;
     }
     const body = article.querySelector(".message-body");
-    if (body) {
-      body.textContent = message.deleted_at
-        ? "这条消息已被管理员删除"
-        : message.body;
-    }
+    if (body) body.textContent = message.body;
   }
 
   function renderMessages(messages) {
@@ -1608,7 +1603,7 @@
 
   async function loadChatData() {
     const [profileResult, messageResult, countResult] = await Promise.all([
-      client.from("profiles").select("id, username, role, status, created_at"),
+      client.from("profiles").select("*"),
       client
         .from("messages")
         .select("id, user_id, body, created_at, deleted_at")
@@ -1627,15 +1622,15 @@
 
     profiles = new Map((profileResult.data || []).map((profile) => [profile.id, profile]));
     if (memberCount) {
-      memberCount.textContent = String(
-        currentRoom && currentRoom.kind === "public" ? profiles.size : (countResult.count || 0)
-      );
+      const isPublic = Boolean(currentRoom && currentRoom.kind === "public");
+      memberCount.textContent = isPublic ? "—" : String(countResult.count || 0);
+      const memberRow = memberCount.closest("div");
+      if (memberRow) memberRow.hidden = isPublic;
     }
 
     const messages = (messageResult.data || []).slice().reverse();
     oldestCreatedAt = messages.length ? messages[0].created_at : null;
     if (loadOlderButton) loadOlderButton.hidden = messages.length < 100;
-    await loadReactions(messages.map((message) => message.id));
     renderMessages(messages);
   }
 
@@ -1656,7 +1651,6 @@
 
       if (error) throw error;
       const older = (data || []).slice().reverse();
-      await loadReactions(older.map((message) => message.id), true);
       const fragment = document.createDocumentFragment();
       older.forEach((message) => {
         if (messageIds.has(message.id)) return;
@@ -1702,7 +1696,6 @@
           if (!profiles.has(message.user_id)) {
             const profile = await loadProfile(message.user_id);
             if (profile) profiles.set(profile.id, profile);
-            if (memberCount) memberCount.textContent = String(profiles.size);
           }
           addMessage(message);
         }
@@ -1720,36 +1713,6 @@
       .on(
         "postgres_changes",
         {
-          event: "*",
-          schema: "public",
-          table: "message_reactions",
-        },
-        (payload) => {
-          const row = payload.new || payload.old;
-          if (!row) return;
-          const key = String(row.message_id);
-          if (!reactions.has(key)) reactions.set(key, new Map());
-          const map = reactions.get(key);
-          const current = map.get(row.emoji) || { count: 0, mine: false };
-          if (payload.eventType === "INSERT") {
-            const alreadyLocal = current.mine && row.user_id === currentUser.id;
-            map.set(row.emoji, {
-              count: current.count + (alreadyLocal ? 0 : 1),
-              mine: current.mine || row.user_id === currentUser.id,
-            });
-          } else if (payload.eventType === "DELETE") {
-            const alreadyLocal = row.user_id === currentUser.id && !current.mine;
-            map.set(row.emoji, {
-              count: Math.max(0, current.count - (alreadyLocal ? 0 : 1)),
-              mine: row.user_id === currentUser.id ? false : current.mine,
-            });
-          }
-          updateReactionBar(row.message_id);
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
           event: "UPDATE",
           schema: "public",
           table: "profiles",
@@ -1757,8 +1720,8 @@
         },
         (payload) => {
           currentProfile = payload.new;
-          setFrozen(payload.new.status === "frozen");
-          if (payload.new.status === "frozen") showToast("账号已被冻结。");
+          setFrozen(payload.new);
+          if (profileFrozen(payload.new)) showToast("账号已被冻结。");
         }
       )
       .subscribe(async (status) => {
@@ -1769,6 +1732,7 @@
               user_id: currentUser.id,
               username: currentProfile.username || "成员",
               role: currentProfile.role || "member",
+              show_admin: currentProfile.role === "admin" ? adminVisible : true,
             });
           } catch (error) {}
           updatePresence();
@@ -1787,6 +1751,9 @@
     currentUser = session.user;
 
     try {
+      try {
+        await client.rpc("cleanup_expired_freezes");
+      } catch (error) {}
       const profile = await loadProfile(currentUser.id);
       if (!profile) {
         showAuth("账号资料还没创建好，请稍后刷新；如果一直这样，联系管理员。");
@@ -1797,7 +1764,9 @@
       userName.textContent = profile.username || session.user.email || "成员";
       userArea.hidden = false;
       adminLink.hidden = profile.role !== "admin";
-      setFrozen(profile.status === "frozen");
+      if (adminPresenceRow) adminPresenceRow.hidden = profile.role !== "admin";
+      if (adminVisibleToggle) adminVisibleToggle.checked = adminVisible;
+      setFrozen(profile);
       hideOverlays();
 
       await loadRooms();
@@ -1813,6 +1782,7 @@
       updateTitle();
       clearInterval(roomPollTimer);
       roomPollTimer = window.setInterval(() => {
+        loadRooms().catch(() => {});
         refreshUnreadDots();
         refreshPendingBadges();
       }, 60000);
@@ -1945,13 +1915,46 @@
     }
   }
 
+  function isLocalEmail(email) {
+    const domain = (cfg.usernameDomain || "syz-chat.local").toLowerCase();
+    return String(email || "").trim().toLowerCase().endsWith("@" + domain);
+  }
+
+  async function sendPasswordReset(rawValue, errorTarget, messageTarget) {
+    const raw = String(rawValue || "").trim();
+    if (!raw) {
+      if (errorTarget) errorTarget.textContent = "先填写邮箱或用户名。";
+      return;
+    }
+    const email = resolveLoginEmail(raw);
+    if (isLocalEmail(email)) {
+      if (errorTarget) errorTarget.textContent = "这是本地账号，没有邮箱，请联系管理员重置密码。";
+      return;
+    }
+    if (errorTarget) errorTarget.textContent = "";
+    if (messageTarget) messageTarget.textContent = "";
+    const { error } = await client.auth.resetPasswordForEmail(email, {
+      redirectTo: new URL("./", window.location.href).href,
+    });
+    if (error) {
+      if (errorTarget) errorTarget.textContent = translateAuthError(error.message);
+      return;
+    }
+    if (messageTarget) messageTarget.textContent = "重置邮件已发送，请检查邮箱（包括垃圾箱）。";
+  }
+
   async function changePassword(event) {
     event.preventDefault();
     if (changePasswordError) changePasswordError.textContent = "";
     if (changePasswordMessage) changePasswordMessage.textContent = "";
+    const oldPassword = changePasswordOld ? changePasswordOld.value : "";
     const password = $("#change-password").value;
     const confirm = $("#change-password-confirm").value;
 
+    if (!oldPassword) {
+      changePasswordError.textContent = "先输入当前密码。";
+      return;
+    }
     if (password.length < 8) {
       changePasswordError.textContent = "密码至少 8 位。";
       return;
@@ -1960,10 +1963,23 @@
       changePasswordError.textContent = "两次输入的密码不一样。";
       return;
     }
+    if (!currentUser || !currentUser.email) {
+      changePasswordError.textContent = "当前账号没有可用的登录邮箱。";
+      return;
+    }
 
     const submit = changePasswordForm.querySelector("button[type=submit]");
     submit.disabled = true;
     try {
+      const { error: verifyError } = await client.auth.signInWithPassword({
+        email: currentUser.email,
+        password: oldPassword,
+      });
+      if (verifyError) {
+        changePasswordError.textContent = "当前密码不正确。";
+        return;
+      }
+
       const { error } = await client.auth.updateUser({ password });
       if (error) {
         changePasswordError.textContent = translateAuthError(error.message);
@@ -1985,8 +2001,8 @@
   async function sendMessage(event) {
     event.preventDefault();
     if (!currentUser || !currentProfile) return;
-    if (currentProfile.status !== "active") {
-      setFrozen(true);
+    if (profileFrozen(currentProfile)) {
+      setFrozen(currentProfile);
       return;
     }
 
@@ -2068,6 +2084,20 @@
     });
     if (captchaRefresh) captchaRefresh.addEventListener("click", drawCaptcha);
     drawCaptcha();
+    if (loginForgot) {
+      loginForgot.addEventListener("click", () => {
+        sendPasswordReset($("#login-email").value, authError, loginMessage);
+      });
+    }
+    if (settingsForgot) {
+      settingsForgot.addEventListener("click", () => {
+        if (!currentUser || !currentUser.email) {
+          if (changePasswordError) changePasswordError.textContent = "当前账号没有可用的登录邮箱。";
+          return;
+        }
+        sendPasswordReset(currentUser.email, changePasswordError, changePasswordMessage);
+      });
+    }
     composer.addEventListener("submit", sendMessage);
     input.addEventListener("input", updateCount);
     input.addEventListener("keydown", (event) => {
@@ -2164,6 +2194,24 @@
       if (soundEnabled) playBeep();
     });
 
+    if (adminVisibleToggle) {
+      adminVisibleToggle.addEventListener("change", async () => {
+        adminVisible = adminVisibleToggle.checked;
+        storageSet("syz_chat_admin_visible", adminVisible ? "1" : "0");
+        if (channel && currentProfile && currentProfile.role === "admin") {
+          try {
+            await channel.track({
+              user_id: currentUser.id,
+              username: currentProfile.username || "成员",
+              role: "admin",
+              show_admin: adminVisible,
+            });
+          } catch (error) {}
+          updatePresence();
+        }
+      });
+    }
+
     notifyToggle.addEventListener("change", async () => {
       if (!notifyToggle.checked) {
         notifyEnabled = false;
@@ -2238,6 +2286,7 @@
       if (event === "SIGNED_OUT") {
         currentUser = null;
         currentProfile = null;
+        clearTimeout(freezeTimer);
         if (channel) {
           client.removeChannel(channel);
           channel = null;

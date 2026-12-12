@@ -2098,3 +2098,87 @@ html[data-theme="dark"] .message-emoji .message-content {
     margin-bottom: 2px;
   }
 }
+
+/* Simplified emoji message: just one emoji, no card frame */
+.message-emoji .message-content {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+
+.message-emoji .message-content::before {
+  content: none;
+}
+
+.message-emoji .emoji-face {
+  display: inline-block;
+  margin: 2px 0 4px;
+  font-size: 40px;
+  line-height: 1.2;
+  filter: none;
+}
+
+/* Deleted messages become a compact centered system line */
+.message.message-deleted {
+  display: block;
+  margin: 4px 0 14px;
+  text-align: center;
+}
+
+.message.message-deleted .message-deleted {
+  display: inline-block;
+  padding: 2px 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* Admin online badge in the public room */
+.admin-presence {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: #2f6b4f;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.admin-presence::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4f9b70;
+  box-shadow: 0 0 0 3px rgba(79, 155, 112, .14);
+}
+
+.auth-text-button {
+  display: block;
+  margin: 8px auto 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.auth-text-button:hover {
+  color: var(--accent);
+}
+
+html[data-theme="dark"] .admin-presence {
+  color: #93cfae;
+}
+
+html[data-theme="dark"] .message-emoji .message-content {
+  background: transparent;
+  filter: none;
+}
