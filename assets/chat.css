@@ -1451,7 +1451,15 @@ summary:focus-visible {
 .coin-wrap {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  text-align: center;
+}
+
+.coin-result {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .coin-stage {
@@ -2181,4 +2189,209 @@ html[data-theme="dark"] .admin-presence {
 html[data-theme="dark"] .message-emoji .message-content {
   background: transparent;
   filter: none;
+}
+
+/* Minimal flat canvas: no decorative boxes around the chat */
+.chat-panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.chat-rail {
+  border-right: 0;
+  background: transparent;
+}
+
+.rail-tool {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.rail-tool:hover {
+  background: var(--paper-2);
+}
+
+.rail-tool-bottom {
+  margin-top: auto;
+}
+
+.message-body {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.message.mine .message-body {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: right;
+}
+
+.message-dice .message-content,
+.message-rps .message-content,
+.message-emoji .message-content {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.message-dice .message-content::before,
+.message-rps .message-content::before {
+  content: none;
+}
+
+.message-dice .message-body,
+.message-rps .message-body {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.rps-single-label {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.room-item {
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
+
+.room-item:hover {
+  background: var(--paper-2);
+}
+
+.room-item.active {
+  border-left-color: var(--accent);
+  background: transparent;
+}
+
+.composer {
+  background: transparent;
+}
+
+html[data-theme="dark"] .chat-panel,
+html[data-theme="dark"] .chat-rail,
+html[data-theme="dark"] .rail-tool,
+html[data-theme="dark"] .message-body,
+html[data-theme="dark"] .message.mine .message-body,
+html[data-theme="dark"] .message-dice .message-content,
+html[data-theme="dark"] .message-rps .message-content,
+html[data-theme="dark"] .message-emoji .message-content,
+html[data-theme="dark"] .composer {
+  background: transparent;
+  filter: none;
+}
+
+/* Redeem codes: flat list, no card-like rows */
+.redeem-card {
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: none;
+}
+
+.redeem-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.redeem-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.redeem-item-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.redeem-kind {
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.redeem-code {
+  padding: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.redeem-expiry {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
+.redeem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 7px;
+}
+
+.redeem-action {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--sans);
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.redeem-action:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
+}
+
+.redeem-hint,
+.redeem-empty {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.redeem-empty {
+  margin: 12px 0;
+  line-height: 1.7;
+}
+
+html[data-theme="dark"] .redeem-card {
+  background: var(--paper);
+}
+
+.composer textarea {
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.composer textarea:focus {
+  border-bottom-color: var(--accent);
+  box-shadow: none;
+}
+
+.composer textarea:disabled {
+  background: transparent;
 }

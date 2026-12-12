@@ -70,6 +70,12 @@
   const commandsButton = $("#open-commands");
   const commandsModal = $("#commands-modal");
   const commandsClose = $("#commands-close");
+  const redeemButton = $("#open-redeem");
+  const redeemModal = $("#redeem-modal");
+  const redeemClose = $("#redeem-close");
+  const redeemList = $("#redeem-list");
+  const redeemSummary = $("#redeem-summary");
+  const redeemNote = $("#redeem-note");
   const roomTitle = $("#room-title");
   const roomSelect = $("#room-select");
   const roomList = $("#room-list");
@@ -129,6 +135,7 @@
   let roomSwitching = false;
   let unreadRooms = new Set();
   let pendingRooms = new Set();
+  let myCodes = [];
   let lastCleanupAt = 0;
   const lastReadWrite = new Map();
   let expiryWarnedRoom = "";
@@ -1226,6 +1233,188 @@
     if (commandsModal) commandsModal.hidden = true;
   }
 
+  function codeKindLabel(kind) {
+    if (kind === "duration_30d") return "30 天群";
+    if (kind === "capacity_10") return "扩容到 10 人";
+    return "兑换码";
+  }
+
+  function canManageCurrentRoom() {
+    return Boolean(
+      currentRoom &&
+      currentUser &&
+      (currentRoom.owner_id === currentUser.id || (currentProfile && currentProfile.role === "admin"))
+    );
+  }
+
+  function canUseCapacityCode() {
+    if (!canManageCurrentRoom() || currentRoom.kind === "public") return false;
+    if (Number(currentRoom.max_members) >= 10) return false;
+    if (!currentRoom.expires_at) return true;
+    return Date.parse(currentRoom.expires_at) > Date.now();
+  }
+
+  function renderRedeem(errorText) {
+    if (!redeemList) return;
+    redeemList.innerHTML = "";
+    if (redeemSummary) {
+      redeemSummary.textContent = myCodes.length
+        ? "可用兑换码 " + myCodes.length + " 个"
+        : "当前没有可用兑换码，需要兑换码。";
+    }
+    if (errorText) {
+      const note = document.createElement("p");
+      note.className = "redeem-empty";
+      note.textContent = errorText;
+      redeemList.appendChild(note);
+      return;
+    }
+    if (!myCodes.length) {
+      const note = document.createElement("p");
+      note.className = "redeem-empty";
+      note.textContent = "需要兑换码，请联系管理员购买。";
+      redeemList.appendChild(note);
+      return;
+    }
+
+    myCodes.forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "redeem-item";
+
+      const head = document.createElement("div");
+      head.className = "redeem-item-head";
+      const kind = document.createElement("span");
+      kind.className = "redeem-kind";
+      kind.textContent = codeKindLabel(item.kind);
+      const code = document.createElement("code");
+      code.className = "redeem-code";
+      code.textContent = item.code;
+      head.append(kind, code);
+
+      const expiry = document.createElement("small");
+      expiry.className = "redeem-expiry";
+      expiry.textContent = "有效期至 " + formatTime(item.expires_at);
+
+      const actions = document.createElement("div");
+      actions.className = "redeem-actions";
+      if (item.kind === "duration_30d") {
+        const create = document.createElement("button");
+        create.type = "button";
+        create.className = "redeem-action";
+        create.textContent = "新建 30 天群";
+        create.addEventListener("click", () => useRedeemCode(item, "create", create));
+        actions.appendChild(create);
+        if (canManageCurrentRoom() && (currentRoom.kind === "temporary" || currentRoom.kind === "paid")) {
+          const renew = document.createElement("button");
+          renew.type = "button";
+          renew.className = "redeem-action";
+          renew.textContent = "续期当前房间";
+          renew.addEventListener("click", () => useRedeemCode(item, "renew", renew));
+          actions.appendChild(renew);
+        }
+      } else if (item.kind === "capacity_10") {
+        const capacity = document.createElement("button");
+        capacity.type = "button";
+        capacity.className = "redeem-action";
+        capacity.textContent = "扩容当前房间";
+        capacity.disabled = !canUseCapacityCode();
+        capacity.addEventListener("click", () => useRedeemCode(item, "capacity", capacity));
+        actions.appendChild(capacity);
+        if (capacity.disabled) {
+          const hint = document.createElement("small");
+          hint.className = "redeem-hint";
+          hint.textContent = currentRoom && Number(currentRoom.max_members) >= 10
+            ? "当前房间已是 10 人上限"
+            : "先进入自己的群聊";
+          actions.appendChild(hint);
+        }
+      }
+
+      row.append(head, expiry, actions);
+      redeemList.appendChild(row);
+    });
+  }
+
+  async function loadMyCodes() {
+    if (!currentUser) return;
+    try {
+      const { data, error } = await client.rpc("my_room_codes");
+      if (error) throw error;
+      myCodes = data || [];
+      renderRedeem();
+    } catch (error) {
+      myCodes = [];
+      renderRedeem("兑换码功能还没启用，请先执行 update_2026-12.sql。");
+    }
+  }
+
+  function openRedeem() {
+    if (!redeemModal) return;
+    redeemModal.hidden = false;
+    if (redeemSummary) redeemSummary.textContent = "正在加载…";
+    loadMyCodes();
+  }
+
+  function closeRedeem() {
+    if (redeemModal) redeemModal.hidden = true;
+  }
+
+  async function useRedeemCode(item, action, button) {
+    if (!item || !item.code) return;
+    if (!window.confirm("将消耗兑换码 " + item.code + "，是否继续？")) return;
+    await withButton(button, "兑换中…", async () => {
+      if (action === "create") {
+        const name = window.prompt("新群名称（1～30 个字）");
+        if (!name || !name.trim()) return;
+        if (name.trim().length > 30) {
+          showToast("群名不能超过 30 个字。");
+          return;
+        }
+        const { data, error } = await client.rpc("create_paid_room", {
+          p_name: name.trim(),
+          p_code: item.code,
+        });
+        if (error) {
+          showToast(roomErrorMessage(error.message));
+          return;
+        }
+        closeRedeem();
+        await loadRooms();
+        await switchRoom(data, true);
+        showToast("30 天群已创建。");
+      } else if (action === "renew") {
+        if (!currentRoom) return;
+        const { error } = await client.rpc("renew_room", {
+          p_room_id: currentRoom.id,
+          p_code: item.code,
+        });
+        if (error) {
+          showToast(roomErrorMessage(error.message));
+          return;
+        }
+        closeRedeem();
+        await loadRooms();
+        await loadRoomSettings();
+        showToast("房间已续期 30 天。");
+      } else if (action === "capacity") {
+        if (!currentRoom) return;
+        const { error } = await client.rpc("upgrade_room_capacity", {
+          p_room_id: currentRoom.id,
+          p_code: item.code,
+        });
+        if (error) {
+          showToast(roomErrorMessage(error.message));
+          return;
+        }
+        closeRedeem();
+        await loadRooms();
+        await loadRoomSettings();
+        showToast("房间人数上限已扩到 10 人。");
+      }
+      await loadMyCodes();
+    });
+  }
+
   const COMMAND_ALIASES = {
     dice: "dice", "骰子": "dice", "掷骰子": "dice",
     coin: "coin", "硬币": "coin", "抛硬币": "coin",
@@ -1428,8 +1617,8 @@
     stage.appendChild(coin);
 
     const label = document.createElement("p");
-    label.className = "message-body";
-    label.textContent = "🪙 抛出了" + result;
+    label.className = "coin-result";
+    label.textContent = "抛出了" + result;
 
     const wrap = document.createElement("div");
     wrap.className = "coin-wrap";
@@ -1509,7 +1698,6 @@
       article.classList.add("message-rps");
       content.append(head, buildRpsCard(rpsMatch, playAnimation));
     } else if (coinMatch) {
-      article.classList.add("message-coin");
       content.append(head, buildCoinCard(coinMatch[1], playAnimation));
     } else if (diceMatch) {
       article.classList.add("message-dice");
@@ -2165,10 +2353,18 @@
     commandsModal.addEventListener("click", (event) => {
       if (event.target === commandsModal) closeCommands();
     });
+    if (redeemButton) redeemButton.addEventListener("click", openRedeem);
+    if (redeemClose) redeemClose.addEventListener("click", closeRedeem);
+    if (redeemModal) {
+      redeemModal.addEventListener("click", (event) => {
+        if (event.target === redeemModal) closeRedeem();
+      });
+    }
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
       if (settingsScreen && !settingsScreen.hidden) closeSettings();
       if (commandsModal && !commandsModal.hidden) closeCommands();
+      if (redeemModal && !redeemModal.hidden) closeRedeem();
       if (createRoomModal && !createRoomModal.hidden) closeCreateRoom();
       if (roomSettingsModal && !roomSettingsModal.hidden) closeRoomSettings();
     });

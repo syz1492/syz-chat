@@ -1,4 +1,4 @@
-const CACHE = "syz-chat-v2";
+const CACHE = "syz-chat-v4";
 const SHELL = ["./", "index.html", "admin.html", "assets/base.css", "assets/chat.css", "assets/admin.css", "assets/theme.js", "assets/app.js", "assets/admin.js", "assets/games.js", "assets/config.js"];
 
 self.addEventListener("install", (event) => {

@@ -299,7 +299,23 @@ with check (
   )
 );
 
+create or replace function public.my_room_codes()
+returns table(code text, kind text, expires_at timestamptz)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select rc.code, rc.kind, rc.expires_at
+  from public.room_codes rc
+  where rc.assigned_user_id = auth.uid()
+    and rc.status = 'unused'
+    and rc.expires_at > now()
+  order by rc.expires_at asc;
+$$;
+
 grant execute on function public.cleanup_expired_freezes() to authenticated;
+grant execute on function public.my_room_codes() to authenticated;
 
 select pg_notify('pgrst', 'reload schema');
 
