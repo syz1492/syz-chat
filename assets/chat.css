@@ -386,43 +386,52 @@
 }
 
 .chat-side {
-  align-self: stretch;
+  align-self: start;
+  position: sticky;
+  top: 78px;
   display: flex;
   flex-direction: column;
-  padding: 4px 0;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  padding: 4px 0 12px;
   color: var(--muted);
   font-size: 12px;
 }
 
 .chat-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  margin-top: auto;
-  padding-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--line-soft);
 }
 
 .chat-tool {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 0;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
+  gap: 9px;
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fbfaf6;
+  color: var(--ink-soft);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
+  text-align: left;
   cursor: pointer;
 }
 
 .chat-tool span {
-  font-size: 14px;
+  font-size: 20px;
   line-height: 1;
 }
 
 .chat-tool:hover {
+  border-color: var(--accent);
   color: var(--accent);
+  background: #f7f5ef;
 }
 
 .chat-side h2 {
@@ -2043,10 +2052,12 @@ html[data-theme="dark"] .chat-rail {
 
 html[data-theme="dark"] .rail-tool,
 html[data-theme="dark"] .room-item,
+html[data-theme="dark"] .chat-tool,
 html[data-theme="dark"] .load-older,
 html[data-theme="dark"] .jump-latest {
   background: #252a22;
   color: var(--ink-soft);
+  border-color: #3d4438;
 }
 
 html[data-theme="dark"] .message-body {
