@@ -1617,8 +1617,8 @@
     stage.appendChild(coin);
 
     const label = document.createElement("p");
-    label.className = "coin-result";
-    label.textContent = "抛出了" + result;
+    label.className = "message-body";
+    label.textContent = "🪙 抛出了" + result;
 
     const wrap = document.createElement("div");
     wrap.className = "coin-wrap";
@@ -1698,6 +1698,7 @@
       article.classList.add("message-rps");
       content.append(head, buildRpsCard(rpsMatch, playAnimation));
     } else if (coinMatch) {
+      article.classList.add("message-coin");
       content.append(head, buildCoinCard(coinMatch[1], playAnimation));
     } else if (diceMatch) {
       article.classList.add("message-dice");
