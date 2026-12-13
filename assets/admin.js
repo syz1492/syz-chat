@@ -254,7 +254,10 @@
       const code = document.createElement("code");
       code.textContent = item.code;
       appendCell(row, code);
-      appendCell(row, item.kind === "capacity_10" ? "扩容 10 人" : "30 天群");
+      appendCell(row,
+        item.kind === "capacity_10" ? "扩容 10 人"
+          : item.kind === "theme_emperor" ? "VIP 主题"
+            : "30 天群");
       appendCell(row, item.assigned_username || "—");
       appendCell(row, item.status === "unused" ? "未使用" : item.status === "used" ? "已使用" : "已作废");
       appendCell(row, formatTime(item.expires_at));

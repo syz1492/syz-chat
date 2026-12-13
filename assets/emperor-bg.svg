@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#7a5a14"/>
+      <stop offset=".45" stop-color="#d8b24a"/>
+      <stop offset="1" stop-color="#fff0b0"/>
+    </linearGradient>
+    <linearGradient id="darkGold" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#080704"/>
+      <stop offset=".55" stop-color="#2a2110"/>
+      <stop offset="1" stop-color="#8b6a21"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <g opacity=".62" fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <!-- ascending gold dragon, left -->
+    <path d="M70 960 C230 900 120 780 300 720 C470 662 350 540 520 470 C650 418 610 300 760 240 C850 205 890 150 850 92" stroke-width="15"/>
+    <path d="M230 910 C300 840 190 760 340 690 C470 630 390 540 540 470 C650 420 640 330 760 288" stroke-width="4" opacity=".7"/>
+    <path d="M350 790 C420 760 410 700 490 660 C560 624 570 560 630 520" stroke-width="3" opacity=".55"/>
+    <!-- head -->
+    <path d="M850 92 C812 74 784 94 790 130 C794 156 824 174 858 166 C886 160 906 136 900 112 C894 90 874 80 850 92 Z" fill="#120f08" stroke-width="6"/>
+    <path d="M798 110 C760 84 742 56 754 28 M812 102 C786 66 790 34 810 8" stroke-width="7"/>
+    <path d="M862 166 C888 190 904 216 902 242 M880 156 C914 176 936 196 944 220" stroke-width="4"/>
+    <path d="M836 126 C848 120 862 120 872 128" stroke-width="5"/>
+    <circle cx="858" cy="132" r="5" fill="#ffe9a8" stroke="none"/>
+    <path d="M760 240 C726 232 704 244 696 264 M748 260 C714 260 696 276 690 298" stroke-width="5"/>
+    <path d="M520 470 C480 470 454 488 444 514 M744 300 C700 306 678 328 672 352" stroke-width="5"/>
+    <path d="M300 720 C258 724 232 746 226 776 M500 480 C456 486 432 508 426 536" stroke-width="5"/>
+  </g>
+
+  <g opacity=".52" fill="none" stroke="url(#darkGold)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- ascending black dragon, right -->
+    <path d="M1530 940 C1370 884 1480 772 1310 716 C1140 660 1260 540 1090 480 C960 434 990 332 850 270 C790 242 770 190 810 140" stroke-width="18"/>
+    <path d="M1370 900 C1300 828 1410 760 1260 690 C1130 630 1210 540 1080 480 C970 432 980 350 870 310" stroke-width="5" opacity=".7"/>
+    <path d="M1260 790 C1190 758 1200 700 1120 660 C1050 624 1040 560 980 520" stroke-width="4" opacity=".55"/>
+    <!-- head -->
+    <path d="M810 140 C848 122 876 142 870 178 C866 204 836 222 802 214 C774 208 754 184 760 160 C766 138 786 128 810 140 Z" fill="#080704" stroke-width="7"/>
+    <path d="M862 158 C900 132 918 104 906 76 M848 150 C874 114 870 82 850 56" stroke-width="8"/>
+    <path d="M798 214 C772 238 756 264 758 290 M780 204 C746 224 724 244 716 268" stroke-width="5"/>
+    <path d="M824 174 C812 168 798 168 788 176" stroke-width="6"/>
+    <circle cx="802" cy="180" r="6" fill="#f4cf72" stroke="none"/>
+    <path d="M850 270 C884 262 906 274 914 294 M862 290 C896 290 914 306 920 328" stroke-width="6"/>
+    <path d="M1090 480 C1130 480 1156 498 1166 524 M866 330 C910 336 932 358 938 382" stroke-width="6"/>
+    <path d="M1310 716 C1352 720 1378 742 1384 772 M1110 490 C1154 496 1178 518 1184 546" stroke-width="6"/>
+  </g>
+
+  <g opacity=".45" fill="none" stroke="#b98f39" stroke-width="2">
+    <path d="M40 860 C140 820 190 850 280 810 C340 784 390 796 440 770"/>
+    <path d="M1160 850 C1260 810 1310 840 1400 800 C1460 774 1510 786 1560 760"/>
+    <path d="M70 120 C150 80 210 100 280 66 C340 36 390 44 450 20"/>
+    <path d="M1160 130 C1240 90 1300 110 1370 76 C1430 46 1480 54 1540 30"/>
+  </g>
+
+  <text x="800" y="520" text-anchor="middle" font-family="serif" font-size="220" fill="#d4af37" opacity=".035">龍</text>
+</svg>

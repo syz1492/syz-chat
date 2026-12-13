@@ -59,7 +59,8 @@
   const changePasswordMessage = $("#change-password-message");
   const loginForgot = $("#login-forgot");
   const settingsForgot = $("#settings-forgot");
-  const themeToggle = $("#setting-theme");
+  const themeSelect = $("#setting-theme");
+  const emperorOption = $("#theme-emperor-option");
   const soundToggle = $("#setting-sound");
   const notifyToggle = $("#setting-notify");
   const adminPresenceRow = $("#admin-presence-row");
@@ -154,11 +155,45 @@
 
   let soundEnabled = storageGet("syz_chat_sound") === "1";
   let notifyEnabled = storageGet("syz_chat_notify") === "1";
-  let themeEnabled = storageGet("syz_chat_theme") === "dark";
+  const localEmperorPreview =
+    ["localhost", "127.0.0.1"].includes(location.hostname) &&
+    (new URLSearchParams(location.search).get("emperor") === "1" ||
+      storageGet("syz_chat_theme") === "emperor");
+  let themePreference = storageGet("syz_chat_theme") || (localEmperorPreview ? "emperor" : "light");
+  if (!["light", "dark", "emperor"].includes(themePreference)) themePreference = "light";
+
+  function emperorUnlocked() {
+    return localEmperorPreview || Boolean(currentProfile && currentProfile.emperor_theme);
+  }
+
+  function activeTheme() {
+    if (themePreference === "emperor" && !emperorUnlocked()) return "dark";
+    return themePreference;
+  }
+
+  function syncEmperorMessages() {
+    document.querySelectorAll(".message[data-id]").forEach((article) => {
+      const profile = profiles.get(article.dataset.userId);
+      const vip = Boolean(profile && profile.emperor_theme);
+      const previewMine = localEmperorPreview && article.classList.contains("mine");
+      article.dataset.emperorMessage = (vip || previewMine) ? "1" : "0";
+    });
+  }
 
   function applyTheme() {
-    document.documentElement.dataset.theme = themeEnabled ? "dark" : "";
-    if (themeToggle) themeToggle.checked = themeEnabled;
+    const theme = activeTheme();
+    document.documentElement.dataset.theme = theme === "light" ? "" : theme;
+    if (themeSelect) {
+      if (emperorOption) {
+        emperorOption.disabled = !emperorUnlocked();
+        emperorOption.textContent = emperorUnlocked()
+          ? "VIP - Emperor Dragon"
+          : "VIP - Emperor Dragon（兑换码解锁）";
+      }
+      themeSelect.value = theme;
+    }
+    syncEmperorMessages();
+    if (window.EmperorTheme) window.EmperorTheme.refresh();
   }
 
   const initialHash = window.location.hash.slice(1);
@@ -492,7 +527,8 @@
     settingsScreen.hidden = false;
     if (changePasswordError) changePasswordError.textContent = "";
     if (changePasswordMessage) changePasswordMessage.textContent = "";
-    if (themeToggle) themeToggle.checked = themeEnabled;
+    applyTheme();
+    if (themeSelect) themeSelect.value = activeTheme();
     if (soundToggle) soundToggle.checked = soundEnabled;
     if (notifyToggle) {
       notifyToggle.checked = notifyEnabled && "Notification" in window && Notification.permission === "granted";
@@ -1236,6 +1272,7 @@
   function codeKindLabel(kind) {
     if (kind === "duration_30d") return "30 天群";
     if (kind === "capacity_10") return "扩容到 10 人";
+    if (kind === "theme_emperor") return "VIP - Emperor Dragon";
     return "兑换码";
   }
 
@@ -1328,6 +1365,13 @@
             : "先进入自己的群聊";
           actions.appendChild(hint);
         }
+      } else if (item.kind === "theme_emperor") {
+        const theme = document.createElement("button");
+        theme.type = "button";
+        theme.className = "redeem-action";
+        theme.textContent = "解锁 VIP - Emperor Dragon";
+        theme.addEventListener("click", () => useRedeemCode(item, "theme", theme));
+        actions.appendChild(theme);
       }
 
       row.append(head, expiry, actions);
@@ -1410,6 +1454,20 @@
         await loadRooms();
         await loadRoomSettings();
         showToast("房间人数上限已扩到 10 人。");
+      } else if (action === "theme") {
+        const { error } = await client.rpc("redeem_emperor_theme", {
+          p_code: item.code,
+        });
+        if (error) {
+          showToast(roomErrorMessage(error.message));
+          return;
+        }
+        if (currentProfile) currentProfile.emperor_theme = true;
+        themePreference = "emperor";
+        storageSet("syz_chat_theme", "emperor");
+        applyTheme();
+        closeRedeem();
+        showToast("VIP - Emperor Dragon 已解锁。");
       }
       await loadMyCodes();
     });
@@ -1650,6 +1708,7 @@
     const article = document.createElement("article");
     article.className = "message" + (isMine(message) ? " mine" : "");
     article.dataset.id = String(message.id);
+    article.dataset.userId = String(message.user_id);
 
     if (message.deleted_at) {
       article.className = "message message-deleted";
@@ -1660,6 +1719,8 @@
     const avatar = document.createElement("div");
     avatar.className = "message-avatar";
     const profile = profileFor(message.user_id);
+    article.dataset.emperorMessage =
+      (profile.emperor_theme || (localEmperorPreview && isMine(message))) ? "1" : "0";
     avatar.textContent = (profile.username || "?").slice(0, 1);
 
     const content = document.createElement("div");
@@ -1746,6 +1807,7 @@
     const placeholder = messageList.querySelector(".chat-empty");
     if (placeholder) placeholder.remove();
     messageList.appendChild(article);
+    if (window.EmperorTheme) window.EmperorTheme.decorate(article, animate !== false);
     applyMessageSearch();
 
     if (!silent && !isMine(message)) {
@@ -1905,10 +1967,14 @@
           event: "UPDATE",
           schema: "public",
           table: "profiles",
-          filter: "id=eq." + currentUser.id,
         },
         (payload) => {
+          profiles.set(payload.new.id, payload.new);
+          syncEmperorMessages();
+          if (window.EmperorTheme) window.EmperorTheme.refresh();
+          if (!currentUser || payload.new.id !== currentUser.id) return;
           currentProfile = payload.new;
+          applyTheme();
           setFrozen(payload.new);
           if (profileFrozen(payload.new)) showToast("账号已被冻结。");
         }
@@ -1950,6 +2016,7 @@
       }
 
       currentProfile = profile;
+      applyTheme();
       userName.textContent = profile.username || session.user.email || "成员";
       userArea.hidden = false;
       adminLink.hidden = profile.role !== "admin";
@@ -2376,10 +2443,15 @@
     signoutAllButton.addEventListener("click", signOutAll);
 
     applyTheme();
-    if (themeToggle) {
-      themeToggle.addEventListener("change", () => {
-        themeEnabled = themeToggle.checked;
-        storageSet("syz_chat_theme", themeEnabled ? "dark" : "light");
+    if (themeSelect) {
+      themeSelect.addEventListener("change", () => {
+        if (themeSelect.value === "emperor" && !emperorUnlocked()) {
+          showToast("VIP - Emperor Dragon 需要先兑换主题码。");
+          themeSelect.value = activeTheme();
+          return;
+        }
+        themePreference = themeSelect.value;
+        storageSet("syz_chat_theme", themePreference);
         applyTheme();
       });
     }

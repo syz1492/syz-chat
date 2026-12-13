@@ -678,6 +678,18 @@
   accent-color: var(--accent);
 }
 
+.setting-theme-row select {
+  min-width: 170px;
+  max-width: 100%;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #fbfaf6;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
 .settings-signout {
   width: 100%;
   margin-top: 18px;
@@ -2085,7 +2097,8 @@ html[data-theme="dark"] select {
 html[data-theme="dark"] .room-select,
 html[data-theme="dark"] .mobile-room-add,
 html[data-theme="dark"] .chat-search,
-html[data-theme="dark"] .setting-row input {
+html[data-theme="dark"] .setting-row input,
+html[data-theme="dark"] .setting-theme-row select {
   background: #252a22;
   color: var(--ink-soft);
 }
