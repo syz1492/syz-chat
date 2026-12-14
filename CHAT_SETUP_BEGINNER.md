@@ -85,6 +85,8 @@ Region 选 Auto，或者 Singapore / Tokyo。
 
 公告系统可以在最后单独运行 `chat_site/supabase/announcements.sql`；最新版 `update_2026-12.sql` 已经包含公告表，所以重跑 update 也可以。
 
+图片消息可以单独运行 `chat_site/supabase/images.sql`；最新版 `update_2026-12.sql` 也已包含图片字段和 Storage 策略。
+
 这个脚本会：
 
 - 建表

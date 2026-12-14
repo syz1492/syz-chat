@@ -307,7 +307,11 @@
       appendCell(row, profileName(message.user_id));
 
       const bodyCell = document.createElement("td");
-      const body = message.deleted_at ? "已删除" : message.body;
+      const body = message.deleted_at
+        ? "已删除"
+        : message.image_path
+          ? (message.body && message.body !== "[图片]" ? "图片：" + message.body : "图片")
+          : message.body;
       bodyCell.textContent = body.length > 160 ? body.slice(0, 160) + "…" : body;
       row.appendChild(bodyCell);
 
@@ -374,7 +378,7 @@
           .order("created_at", { ascending: true }),
         client
           .from("messages")
-          .select("id, room_id, user_id, body, created_at, deleted_at")
+          .select("*")
           .order("created_at", { ascending: false })
           .limit(100),
         client
@@ -480,6 +484,7 @@
   async function deleteMessage(id) {
     if (!window.confirm("确定删除这条消息吗？")) return;
     setMessage("");
+    const target = allMessages.find((message) => String(message.id) === String(id));
 
     const { error } = await client
       .from("messages")
@@ -492,6 +497,12 @@
     if (error) {
       setMessage("删除失败：" + error.message);
       return;
+    }
+
+    if (target && target.image_path) {
+      try {
+        await client.storage.from("chat-images").remove([target.image_path]);
+      } catch (error) {}
     }
 
     try {

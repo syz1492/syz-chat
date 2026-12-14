@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>SYZ Chat — 朋友聊天室</title>
   <meta name="description" content="SYZ Chat，一个开放注册的小聊天室。">
   <meta name="referrer" content="no-referrer">
@@ -54,12 +54,18 @@
         </button>
 
         <form class="composer" id="composer">
+          <div class="image-preview" id="image-preview" hidden>
+            <img id="image-preview-img" alt="图片预览">
+            <button class="image-preview-remove" id="image-preview-remove" type="button" aria-label="移除图片">×</button>
+          </div>
           <textarea id="message-input" maxlength="2000" rows="2" placeholder="说点什么… 输入 / 查看指令" autocomplete="off"></textarea>
           <div class="composer-bar">
+            <button class="composer-image" id="image-button" type="button" title="发送图片" aria-label="发送图片">🖼️</button>
             <span class="composer-hint">Enter 发送 · Shift + Enter 换行 · / 指令</span>
             <span class="composer-count" id="char-count">0 / 2000</span>
             <button class="composer-send" id="send-button" type="submit">发送</button>
           </div>
+          <input id="image-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
         </form>
       </div>
     </section>

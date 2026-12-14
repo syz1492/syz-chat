@@ -43,6 +43,11 @@
   const input = $("#message-input");
   const sendButton = $("#send-button");
   const charCount = $("#char-count");
+  const imageButton = $("#image-button");
+  const imageInput = $("#image-input");
+  const imagePreview = $("#image-preview");
+  const imagePreviewImg = $("#image-preview-img");
+  const imagePreviewRemove = $("#image-preview-remove");
   const frozenBanner = $("#frozen-banner");
   const memberCount = $("#member-count");
   const onlineCount = $("#online-count");
@@ -153,6 +158,9 @@
   let announcement = null;
   let announcementLoadError = "";
   let announcementEditing = false;
+  let pendingImage = null;
+  let imagePreviewUrl = "";
+  let imageUploading = false;
   let lastCleanupAt = 0;
   const lastReadWrite = new Map();
   let expiryWarnedRoom = "";
@@ -357,6 +365,7 @@
     if (text.includes("rate_limit_minute")) return "发得太快了，每分钟最多 10 条。";
     if (text.includes("rate_limit_day")) return "今天已经到 200 条上限了。";
     if (text.includes("account_frozen")) return "账号已被冻结，不能再发消息。";
+    if (text.includes("invalid_image_path")) return "图片路径不合法。";
     if (text.includes("room_not_public")) return "这个房间当前不能发言。";
     if (/row-level security/i.test(text)) return "没有发言权限，账号可能被冻结了。";
     return "发送失败：" + (text || "未知错误");
@@ -425,7 +434,40 @@
   function updateComposerState() {
     if (!sendButton) return;
     const isFrozen = !currentProfile || profileFrozen(currentProfile);
-    sendButton.disabled = isFrozen || !input.value.trim();
+    sendButton.disabled = isFrozen || imageUploading || (!input.value.trim() && !pendingImage);
+    if (imageButton) imageButton.disabled = isFrozen || imageUploading;
+    if (imageInput) imageInput.disabled = isFrozen || imageUploading;
+  }
+
+  function clearPendingImage() {
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+      imagePreviewUrl = "";
+    }
+    pendingImage = null;
+    if (imagePreviewImg) imagePreviewImg.removeAttribute("src");
+    if (imagePreview) imagePreview.hidden = true;
+    if (imageInput) imageInput.value = "";
+    updateComposerState();
+  }
+
+  function selectImage(file) {
+    if (!file) return;
+    const allowed = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      showToast("只支持 JPG、PNG、GIF、WebP 图片。");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      showToast("图片不能超过 2 MB。");
+      return;
+    }
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    pendingImage = file;
+    imagePreviewUrl = URL.createObjectURL(file);
+    if (imagePreviewImg) imagePreviewImg.src = imagePreviewUrl;
+    if (imagePreview) imagePreview.hidden = false;
+    updateComposerState();
   }
 
   function resizeComposer() {
@@ -792,6 +834,7 @@
     roomSwitching = true;
     closeRoomSettings();
     closeCreateRoom();
+    clearPendingImage();
     if (channel) {
       client.removeChannel(channel);
       channel = null;
@@ -1732,7 +1775,7 @@
         user_id: currentUser.id,
         body,
       })
-      .select("id, user_id, body, created_at, deleted_at")
+      .select("*")
       .single();
 
     if (error) {
@@ -1926,7 +1969,32 @@
     const emojiMatch = /^(😄|😢|😠|😌) (开心|伤心|生气|满足)$/.exec(text);
     const coinMatch = /^🪙 抛出了(正面|反面)$/.exec(text);
     const diceMatch = /^🎲 掷出了 ([1-6]) 点$/.exec(text);
-    if (emojiMatch) {
+    if (message.image_path) {
+      article.classList.add("message-image");
+      const image = document.createElement("img");
+      image.className = "message-image-file";
+      image.alt = "图片";
+      image.loading = "lazy";
+      if (message.image_url) {
+        image.src = message.image_url;
+        const link = document.createElement("a");
+        link.className = "message-image-link";
+        link.href = message.image_url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.appendChild(image);
+        content.append(head, link);
+      } else {
+        image.alt = "图片加载失败";
+        content.append(head, image);
+      }
+      if (text && text !== "[图片]") {
+        const caption = document.createElement("p");
+        caption.className = "message-body";
+        caption.textContent = text;
+        content.appendChild(caption);
+      }
+    } else if (emojiMatch) {
       const emotion = { "开心": "happy", "伤心": "sad", "生气": "angry", "满足": "satisfied" }[emojiMatch[2]];
       article.classList.add("message-emoji", "emotion-" + emotion);
       content.append(head, buildEmojiCard(emojiMatch[1], emojiMatch[2], playAnimation));
@@ -1972,6 +2040,25 @@
     messageList.querySelectorAll(".message").forEach((article) => {
       article.hidden = Boolean(query) && !article.textContent.toLowerCase().includes(query);
     });
+  }
+
+  async function attachSignedUrls(messages) {
+    const withImages = (messages || []).filter(
+      (message) => message && message.image_path && !message.image_url
+    );
+    if (!withImages.length) return;
+    const paths = Array.from(new Set(withImages.map((message) => message.image_path)));
+    try {
+      const { data, error } = await client.storage
+        .from("chat-images")
+        .createSignedUrls(paths, 3600);
+      if (error) return;
+      const signed = new Map((data || []).map((item) => [item.path, item.signedUrl]));
+      withImages.forEach((message) => {
+        const url = signed.get(message.image_path);
+        if (url) message.image_url = url;
+      });
+    } catch (error) {}
   }
 
   function addMessage(message, silent, animate) {
@@ -2032,7 +2119,7 @@
       client.from("profiles").select("*"),
       client
         .from("messages")
-        .select("id, user_id, body, created_at, deleted_at")
+        .select("*")
         .eq("room_id", roomId())
         .order("created_at", { ascending: false })
         .limit(100),
@@ -2057,6 +2144,7 @@
     const messages = (messageResult.data || []).slice().reverse();
     oldestCreatedAt = messages.length ? messages[0].created_at : null;
     if (loadOlderButton) loadOlderButton.hidden = messages.length < 100;
+    await attachSignedUrls(messages);
     renderMessages(messages);
   }
 
@@ -2069,7 +2157,7 @@
     try {
       const { data, error } = await client
         .from("messages")
-        .select("id, user_id, body, created_at, deleted_at")
+        .select("*")
         .eq("room_id", roomId())
         .lt("created_at", oldestCreatedAt)
         .order("created_at", { ascending: false })
@@ -2077,6 +2165,7 @@
 
       if (error) throw error;
       const older = (data || []).slice().reverse();
+      await attachSignedUrls(older);
       const fragment = document.createDocumentFragment();
       older.forEach((message) => {
         if (messageIds.has(message.id)) return;
@@ -2123,6 +2212,7 @@
             const profile = await loadProfile(message.user_id);
             if (profile) profiles.set(profile.id, profile);
           }
+          await attachSignedUrls([message]);
           addMessage(message);
         }
       )
@@ -2429,11 +2519,109 @@
     window.location.reload();
   }
 
+  async function sendImageMessage() {
+    if (!currentUser || !currentProfile || !pendingImage || imageUploading) return;
+    if (profileFrozen(currentProfile)) {
+      setFrozen(currentProfile);
+      return;
+    }
+    const now = Date.now();
+    if (now - lastSentAt < 2500) {
+      showToast("慢一点，2 秒后再发。");
+      return;
+    }
+    const caption = input.value.trim();
+    if (caption.length > 2000) {
+      showToast("消息最多 2000 字。");
+      return;
+    }
+    const body = caption || "[图片]";
+    const file = pendingImage;
+    const extensions = {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/gif": "gif",
+      "image/webp": "webp",
+    };
+    const extension = extensions[file.type] || "jpg";
+    const random = window.crypto && typeof window.crypto.randomUUID === "function"
+      ? window.crypto.randomUUID()
+      : Date.now() + "-" + Math.random().toString(36).slice(2);
+    const path = currentUser.id + "/" + random + "." + extension;
+    const oldText = sendButton ? sendButton.textContent : "";
+    imageUploading = true;
+    if (sendButton) {
+      sendButton.disabled = true;
+      sendButton.textContent = "上传中…";
+    }
+    try {
+      const { error: uploadError } = await client.storage
+        .from("chat-images")
+        .upload(path, file, {
+          contentType: file.type,
+          cacheControl: "3600",
+          upsert: false,
+        });
+      if (uploadError) {
+        showToast("图片上传失败：" + uploadError.message);
+        return;
+      }
+
+      const { data: signed, error: signError } = await client.storage
+        .from("chat-images")
+        .createSignedUrl(path, 3600);
+      if (signError || !signed || !signed.signedUrl) {
+        try { await client.storage.from("chat-images").remove([path]); } catch (error) {}
+        showToast("图片签名失败：" + (signError ? signError.message : "未知错误"));
+        return;
+      }
+
+      const { data, error } = await client
+        .from("messages")
+        .insert({
+          room_id: roomId(),
+          user_id: currentUser.id,
+          body,
+          image_path: path,
+        })
+        .select("*")
+        .single();
+      if (error) {
+        try { await client.storage.from("chat-images").remove([path]); } catch (removeError) {}
+        showToast(translateMessageError(error.message));
+        if (String(error.message).includes("account_frozen")) {
+          currentProfile.status = "frozen";
+          setFrozen(true);
+        }
+        return;
+      }
+
+      data.image_url = signed.signedUrl;
+      clearPendingImage();
+      input.value = "";
+      storageSet("syz_chat_draft_" + currentUser.id + "_" + roomId(), "");
+      charCount.textContent = "0 / 2000";
+      resizeComposer();
+      lastSentAt = Date.now();
+      addMessage(data);
+      input.focus();
+    } finally {
+      imageUploading = false;
+      if (sendButton) sendButton.textContent = oldText || "发送";
+      updateComposerState();
+    }
+  }
+
   async function sendMessage(event) {
     event.preventDefault();
     if (!currentUser || !currentProfile) return;
     if (profileFrozen(currentProfile)) {
       setFrozen(currentProfile);
+      return;
+    }
+
+    if (pendingImage) {
+      await sendImageMessage();
       return;
     }
 
@@ -2463,7 +2651,7 @@
           user_id: currentUser.id,
           body,
         })
-        .select("id, user_id, body, created_at, deleted_at")
+        .select("*")
         .single();
 
       if (error) {
@@ -2530,7 +2718,34 @@
       });
     }
     composer.addEventListener("submit", sendMessage);
+    if (imageButton) {
+      imageButton.addEventListener("click", () => {
+        if (!imageButton.disabled && imageInput) imageInput.click();
+      });
+    }
+    if (imageInput) {
+      imageInput.addEventListener("change", () => {
+        const file = imageInput.files && imageInput.files[0];
+        imageInput.value = "";
+        if (file) selectImage(file);
+      });
+    }
+    if (imagePreviewRemove) imagePreviewRemove.addEventListener("click", clearPendingImage);
     input.addEventListener("input", updateCount);
+    input.addEventListener("paste", (event) => {
+      const items = event.clipboardData && event.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            event.preventDefault();
+            selectImage(file);
+          }
+          break;
+        }
+      }
+    });
     input.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
