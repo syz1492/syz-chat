@@ -2362,7 +2362,8 @@ html[data-theme="dark"] .redeem-card {
 
 /* Announcement modal */
 .announcement-card {
-  width: min(620px, 100%);
+  width: min(880px, calc(100vw - 32px));
+  max-height: 94vh;
 }
 
 .announcement-meta {
@@ -2374,13 +2375,13 @@ html[data-theme="dark"] .redeem-card {
 }
 
 .announcement-content {
-  min-height: 140px;
+  min-height: 220px;
   padding: 14px 0;
   border-top: 1px solid var(--line-soft);
   border-bottom: 1px solid var(--line-soft);
   color: var(--ink-soft);
-  font-size: 14px;
-  line-height: 1.85;
+  font-size: 15px;
+  line-height: 1.9;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -2460,7 +2461,7 @@ html[data-theme="dark"] .redeem-card {
 }
 
 .announcement-form textarea {
-  min-height: 180px;
+  min-height: 300px;
   resize: vertical;
   line-height: 1.7;
 }

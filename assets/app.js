@@ -1300,6 +1300,22 @@
     return text || "操作失败，请稍后再试。";
   }
 
+  function setAnnouncementContent(text, isEmpty) {
+    if (!announcementContent) return;
+    announcementContent.textContent = "";
+    if (!text) {
+      announcementContent.textContent = "暂时没有公告。";
+      announcementContent.classList.add("empty");
+      return;
+    }
+    announcementContent.classList.toggle("empty", Boolean(isEmpty));
+    const lines = String(text).replace(/\r\n?/g, "\n").split("\n");
+    lines.forEach((line, index) => {
+      if (index > 0) announcementContent.appendChild(document.createElement("br"));
+      announcementContent.appendChild(document.createTextNode(line));
+    });
+  }
+
   function renderAnnouncement() {
     if (!announcementModal) return;
     const admin = isAdminUser();
@@ -1310,10 +1326,7 @@
     if (announcementLoadError) {
       if (announcementTitle) announcementTitle.textContent = "公告";
       if (announcementMeta) announcementMeta.textContent = "";
-      if (announcementContent) {
-        announcementContent.textContent = admin ? announcementLoadError : "暂时没有公告。";
-        announcementContent.classList.add("empty");
-      }
+      setAnnouncementContent(admin ? announcementLoadError : "暂时没有公告。", true);
       if (announcementEditButton) announcementEditButton.hidden = true;
       return;
     }
@@ -1326,10 +1339,7 @@
         ? "最后更新：" + formatTime(announcement.updated_at)
         : "";
     }
-    if (announcementContent) {
-      announcementContent.textContent = content || "暂时没有公告。";
-      announcementContent.classList.toggle("empty", !content);
-    }
+    setAnnouncementContent(content, !content);
     if (announcementEditButton) {
       announcementEditButton.hidden = !admin;
       announcementEditButton.textContent = content ? "编辑公告" : "写公告";
@@ -1396,7 +1406,7 @@
     }
     if (announcementError) announcementError.textContent = "";
     const title = ((announcementTitleInput && announcementTitleInput.value) || "").trim() || "公告";
-    const content = ((announcementContentInput && announcementContentInput.value) || "").trim();
+    const content = ((announcementContentInput && announcementContentInput.value) || "").replace(/\r\n?/g, "\n");
     if (title.length > 80) {
       if (announcementError) announcementError.textContent = "公告标题最多 80 个字。";
       return;
