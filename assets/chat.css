@@ -829,6 +829,16 @@ summary:focus-visible {
     background: var(--paper);
     box-shadow: 0 6px 20px rgba(40, 35, 25, .12);
   }
+  .chat-tool {
+    width: auto;
+    padding: 5px 7px;
+    border: 0;
+    background: transparent;
+    font-size: 10px;
+  }
+  .chat-tool span {
+    font-size: 15px;
+  }
   .chat-panel {
     min-height: calc(100vh - 100px);
   }
@@ -2348,4 +2358,109 @@ html[data-theme="dark"] .message-emoji .message-content {
 
 html[data-theme="dark"] .redeem-card {
   background: var(--paper);
+}
+
+/* Announcement modal */
+.announcement-card {
+  width: min(620px, 100%);
+}
+
+.announcement-meta {
+  min-height: 16px;
+  margin: -8px 0 10px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
+.announcement-content {
+  min-height: 140px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.announcement-content.empty {
+  color: var(--muted);
+}
+
+.announcement-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.announcement-edit,
+.announcement-cancel {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.announcement-edit:hover,
+.announcement-cancel:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.announcement-save {
+  padding: 7px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent);
+  color: #f7f5ef;
+  font-family: var(--mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.announcement-save:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+.announcement-form label {
+  display: block;
+  margin: 12px 0 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.announcement-form input,
+.announcement-form textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+  outline: none;
+}
+
+.announcement-form input:focus,
+.announcement-form textarea:focus {
+  border-color: var(--accent);
+}
+
+.announcement-form textarea {
+  min-height: 180px;
+  resize: vertical;
+  line-height: 1.7;
 }

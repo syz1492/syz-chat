@@ -85,6 +85,7 @@
       <p class="admin-presence" id="admin-presence" hidden>管理员在线</p>
       <hr>
       <div class="chat-tools" aria-label="聊天工具">
+        <button class="chat-tool" id="open-announcement" type="button"><span>📢</span>公告</button>
         <button class="chat-tool" id="open-games" type="button"><span>🎮</span>游戏</button>
         <button class="chat-tool" id="open-commands" type="button"><span>📖</span>指令</button>
         <button class="chat-tool" id="open-redeem" type="button"><span>🎟️</span>兑换</button>
@@ -190,6 +191,30 @@
       </label>
 
       <button class="settings-signout" id="signout-all" type="button">退出所有设备</button>
+    </div>
+  </section>
+
+  <section class="modal-screen" id="announcement-modal" hidden>
+    <div class="modal-card announcement-card" role="dialog" aria-modal="true" aria-labelledby="announcement-title">
+      <button class="modal-close" id="announcement-close" type="button" aria-label="关闭公告">×</button>
+      <p class="auth-kicker">NOTICE</p>
+      <h1 id="announcement-title">公告</h1>
+      <p class="announcement-meta" id="announcement-meta"></p>
+      <div id="announcement-view">
+        <div class="announcement-content" id="announcement-content">正在加载…</div>
+        <div class="announcement-actions">
+          <button class="announcement-edit" id="announcement-edit-button" type="button" hidden>编辑公告</button>
+        </div>
+      </div>
+      <form class="announcement-form" id="announcement-form" hidden>
+        <label>标题<input id="announcement-title-input" type="text" maxlength="80" placeholder="公告标题"></label>
+        <label>内容<textarea id="announcement-content-input" rows="8" maxlength="5000" placeholder="写公告内容…"></textarea></label>
+        <div class="announcement-actions">
+          <button class="announcement-save" type="submit">保存公告</button>
+          <button class="announcement-cancel" id="announcement-cancel" type="button">取消</button>
+        </div>
+        <p class="auth-error" id="announcement-error" role="alert"></p>
+      </form>
     </div>
   </section>
 

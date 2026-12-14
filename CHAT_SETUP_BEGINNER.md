@@ -83,6 +83,8 @@ Region 选 Auto，或者 Singapore / Tokyo。
 
 `upgrade_v2.sql` 包含私密房间、兑换码、邀请链接和最新修正；`update_2026-12.sql` 包含定时冻结、永久且人数不限的管理员群、公共大厅人数调整，以及消息删除样式所需的最新数据库变更。**旧项目不跑这些，相关功能会用不了。**
 
+公告系统可以在最后单独运行 `chat_site/supabase/announcements.sql`；最新版 `update_2026-12.sql` 已经包含公告表，所以重跑 update 也可以。
+
 这个脚本会：
 
 - 建表

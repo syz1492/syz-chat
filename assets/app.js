@@ -77,6 +77,19 @@
   const redeemList = $("#redeem-list");
   const redeemSummary = $("#redeem-summary");
   const redeemNote = $("#redeem-note");
+  const announcementButton = $("#open-announcement");
+  const announcementModal = $("#announcement-modal");
+  const announcementClose = $("#announcement-close");
+  const announcementTitle = $("#announcement-title");
+  const announcementMeta = $("#announcement-meta");
+  const announcementView = $("#announcement-view");
+  const announcementContent = $("#announcement-content");
+  const announcementEditButton = $("#announcement-edit-button");
+  const announcementForm = $("#announcement-form");
+  const announcementTitleInput = $("#announcement-title-input");
+  const announcementContentInput = $("#announcement-content-input");
+  const announcementError = $("#announcement-error");
+  const announcementCancel = $("#announcement-cancel");
   const roomTitle = $("#room-title");
   const roomSelect = $("#room-select");
   const roomList = $("#room-list");
@@ -137,6 +150,9 @@
   let unreadRooms = new Set();
   let pendingRooms = new Set();
   let myCodes = [];
+  let announcement = null;
+  let announcementLoadError = "";
+  let announcementEditing = false;
   let lastCleanupAt = 0;
   const lastReadWrite = new Map();
   let expiryWarnedRoom = "";
@@ -1267,6 +1283,155 @@
 
   function closeCommands() {
     if (commandsModal) commandsModal.hidden = true;
+  }
+
+  function isAdminUser() {
+    return Boolean(currentProfile && currentProfile.role === "admin");
+  }
+
+  function announcementErrorMessage(message) {
+    const text = String(message || "");
+    if (text.includes("does not exist") || (text.includes("relation") && text.includes("announcements"))) {
+      return "公告系统还没初始化，请先在 Supabase 运行 announcements.sql。";
+    }
+    if (/row-level security|permission denied|JWT/i.test(text)) {
+      return "只有管理员可以修改公告。";
+    }
+    return text || "操作失败，请稍后再试。";
+  }
+
+  function renderAnnouncement() {
+    if (!announcementModal) return;
+    const admin = isAdminUser();
+    const content = announcement && typeof announcement.content === "string" ? announcement.content : "";
+    if (announcementView) announcementView.hidden = false;
+    if (announcementForm) announcementForm.hidden = true;
+
+    if (announcementLoadError) {
+      if (announcementTitle) announcementTitle.textContent = "公告";
+      if (announcementMeta) announcementMeta.textContent = "";
+      if (announcementContent) {
+        announcementContent.textContent = admin ? announcementLoadError : "暂时没有公告。";
+        announcementContent.classList.add("empty");
+      }
+      if (announcementEditButton) announcementEditButton.hidden = true;
+      return;
+    }
+
+    if (announcementTitle) {
+      announcementTitle.textContent = (announcement && announcement.title) || "公告";
+    }
+    if (announcementMeta) {
+      announcementMeta.textContent = announcement && announcement.updated_at
+        ? "最后更新：" + formatTime(announcement.updated_at)
+        : "";
+    }
+    if (announcementContent) {
+      announcementContent.textContent = content || "暂时没有公告。";
+      announcementContent.classList.toggle("empty", !content);
+    }
+    if (announcementEditButton) {
+      announcementEditButton.hidden = !admin;
+      announcementEditButton.textContent = content ? "编辑公告" : "写公告";
+    }
+  }
+
+  async function loadAnnouncement() {
+    if (!client) return;
+    const { data, error } = await client
+      .from("announcements")
+      .select("id, title, content, updated_at, updated_by")
+      .eq("id", 1)
+      .maybeSingle();
+    if (error) {
+      announcement = null;
+      announcementLoadError = announcementErrorMessage(error.message);
+    } else {
+      announcement = data || { id: 1, title: "公告", content: "", updated_at: null };
+      announcementLoadError = "";
+    }
+    announcementEditing = false;
+    renderAnnouncement();
+  }
+
+  function openAnnouncement() {
+    if (!announcementModal) return;
+    announcementModal.hidden = false;
+    announcementEditing = false;
+    if (announcementError) announcementError.textContent = "";
+    if (announcementView) announcementView.hidden = false;
+    if (announcementForm) announcementForm.hidden = true;
+    if (announcementContent) announcementContent.textContent = "正在加载…";
+    if (announcementEditButton) announcementEditButton.hidden = true;
+    loadAnnouncement();
+  }
+
+  function closeAnnouncement() {
+    if (announcementModal) announcementModal.hidden = true;
+    announcementEditing = false;
+  }
+
+  function editAnnouncement() {
+    if (!isAdminUser() || announcementLoadError) return;
+    announcementEditing = true;
+    if (announcementError) announcementError.textContent = "";
+    if (announcementTitleInput) announcementTitleInput.value = (announcement && announcement.title) || "公告";
+    if (announcementContentInput) announcementContentInput.value = (announcement && announcement.content) || "";
+    if (announcementView) announcementView.hidden = true;
+    if (announcementForm) announcementForm.hidden = false;
+    if (announcementTitleInput) announcementTitleInput.focus();
+  }
+
+  function cancelAnnouncementEdit() {
+    announcementEditing = false;
+    if (announcementError) announcementError.textContent = "";
+    renderAnnouncement();
+  }
+
+  async function saveAnnouncement(event) {
+    event.preventDefault();
+    if (!isAdminUser() || !currentUser) {
+      if (announcementError) announcementError.textContent = "只有管理员可以修改公告。";
+      return;
+    }
+    if (announcementError) announcementError.textContent = "";
+    const title = ((announcementTitleInput && announcementTitleInput.value) || "").trim() || "公告";
+    const content = ((announcementContentInput && announcementContentInput.value) || "").trim();
+    if (title.length > 80) {
+      if (announcementError) announcementError.textContent = "公告标题最多 80 个字。";
+      return;
+    }
+    if (content.length > 5000) {
+      if (announcementError) announcementError.textContent = "公告内容最多 5000 个字。";
+      return;
+    }
+
+    const submit = announcementForm ? announcementForm.querySelector("button[type=submit]") : null;
+    if (submit) submit.disabled = true;
+    try {
+      const { data, error } = await client
+        .from("announcements")
+        .upsert({
+          id: 1,
+          title,
+          content,
+          updated_at: new Date().toISOString(),
+          updated_by: currentUser.id,
+        }, { onConflict: "id" })
+        .select("id, title, content, updated_at, updated_by")
+        .single();
+      if (error) {
+        if (announcementError) announcementError.textContent = announcementErrorMessage(error.message);
+        return;
+      }
+      announcement = data;
+      announcementLoadError = "";
+      announcementEditing = false;
+      renderAnnouncement();
+      showToast("公告已保存。");
+    } finally {
+      if (submit) submit.disabled = false;
+    }
   }
 
   function codeKindLabel(kind) {
@@ -2428,11 +2593,26 @@
         if (event.target === redeemModal) closeRedeem();
       });
     }
+    if (announcementButton) announcementButton.addEventListener("click", openAnnouncement);
+    if (announcementClose) announcementClose.addEventListener("click", closeAnnouncement);
+    if (announcementModal) {
+      announcementModal.addEventListener("click", (event) => {
+        if (event.target === announcementModal) closeAnnouncement();
+      });
+    }
+    if (announcementEditButton) announcementEditButton.addEventListener("click", editAnnouncement);
+    if (announcementForm) announcementForm.addEventListener("submit", saveAnnouncement);
+    if (announcementCancel) announcementCancel.addEventListener("click", cancelAnnouncementEdit);
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
       if (settingsScreen && !settingsScreen.hidden) closeSettings();
       if (commandsModal && !commandsModal.hidden) closeCommands();
       if (redeemModal && !redeemModal.hidden) closeRedeem();
+      if (announcementModal && !announcementModal.hidden) {
+        if (announcementEditing) cancelAnnouncementEdit();
+        else closeAnnouncement();
+        return;
+      }
       if (createRoomModal && !createRoomModal.hidden) closeCreateRoom();
       if (roomSettingsModal && !roomSettingsModal.hidden) closeRoomSettings();
     });
