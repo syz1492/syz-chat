@@ -2546,3 +2546,9 @@ html[data-theme="dark"] .redeem-card {
 .message-image .message-body {
   margin-top: 6px;
 }
+
+/* Minesweeper: the board is always light, so numbers must stay dark in every theme */
+.ms-cell,
+.ms-cell.revealed {
+  color: #2b3028;
+}
