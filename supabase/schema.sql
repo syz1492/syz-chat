@@ -131,7 +131,7 @@ begin
   select count(*) into day_count
   from public.messages
   where user_id = new.user_id
-    and created_at > now() - interval '24 hours';
+    and created_at > now() - interval '3 hours';
 
   if day_count >= 200 then
     raise exception 'rate_limit_day';
@@ -1040,7 +1040,7 @@ begin
     select count(*) into day_count
     from public.messages
     where user_id = new.user_id
-      and created_at > now() - interval '24 hours';
+      and created_at > now() - interval '3 hours';
 
     if day_count >= 200 then raise exception 'rate_limit_day'; end if;
   end if;
@@ -1411,11 +1411,11 @@ select pg_notify('pgrst', 'reload schema');
 
 
 -- ============================================================
--- VIP - Emperor Dragon theme (appended for fresh installs)
+-- VIP - Dragon theme (appended for fresh installs)
 -- Existing projects can run emperor_theme.sql alone.
 -- ============================================================
 
--- SYZ Chat: VIP - Emperor Dragon theme unlock.
+-- SYZ Chat: VIP - Dragon theme unlock.
 -- Run once in Supabase SQL Editor after the existing update.
 
 alter table public.profiles

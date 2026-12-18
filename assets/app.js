@@ -211,8 +211,8 @@
       if (emperorOption) {
         emperorOption.disabled = !emperorUnlocked();
         emperorOption.textContent = emperorUnlocked()
-          ? "VIP - Emperor Dragon"
-          : "VIP - Emperor Dragon（兑换码解锁）";
+          ? "VIP - Dragon"
+          : "VIP - Dragon（兑换码解锁）";
       }
       themeSelect.value = theme;
     }
@@ -363,7 +363,7 @@
   function translateMessageError(message) {
     const text = String(message || "");
     if (text.includes("rate_limit_minute")) return "发得太快了，每分钟最多 10 条。";
-    if (text.includes("rate_limit_day")) return "今天已经到 200 条上限了。";
+    if (text.includes("rate_limit_day")) return "最近 3 小时已经到 200 条上限了。";
     if (text.includes("account_frozen")) return "账号已被冻结，不能再发消息。";
     if (text.includes("invalid_image_path")) return "图片路径不合法。";
     if (text.includes("room_not_public")) return "这个房间当前不能发言。";
@@ -1490,7 +1490,7 @@
   function codeKindLabel(kind) {
     if (kind === "duration_30d") return "30 天群";
     if (kind === "capacity_10") return "扩容到 10 人";
-    if (kind === "theme_emperor") return "VIP - Emperor Dragon";
+    if (kind === "theme_emperor") return "VIP - Dragon";
     return "兑换码";
   }
 
@@ -1587,7 +1587,7 @@
         const theme = document.createElement("button");
         theme.type = "button";
         theme.className = "redeem-action";
-        theme.textContent = "解锁 VIP - Emperor Dragon";
+        theme.textContent = "解锁 VIP - Dragon";
         theme.addEventListener("click", () => useRedeemCode(item, "theme", theme));
         actions.appendChild(theme);
       }
@@ -1685,7 +1685,7 @@
         storageSet("syz_chat_theme", "emperor");
         applyTheme();
         closeRedeem();
-        showToast("VIP - Emperor Dragon 已解锁。");
+        showToast("VIP - Dragon 已解锁。");
       }
       await loadMyCodes();
     });
@@ -2851,7 +2851,7 @@
     if (themeSelect) {
       themeSelect.addEventListener("change", () => {
         if (themeSelect.value === "emperor" && !emperorUnlocked()) {
-          showToast("VIP - Emperor Dragon 需要先兑换主题码。");
+          showToast("VIP - Dragon 需要先兑换主题码。");
           themeSelect.value = activeTheme();
           return;
         }

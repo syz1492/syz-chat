@@ -1,4 +1,4 @@
--- SYZ Chat: VIP - Emperor Dragon theme unlock.
+-- SYZ Chat: VIP - Dragon theme unlock.
 -- Run once in Supabase SQL Editor after the existing update.
 
 alter table public.profiles

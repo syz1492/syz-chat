@@ -798,7 +798,7 @@ begin
     select count(*) into day_count
     from public.messages
     where user_id = new.user_id
-      and created_at > now() - interval '24 hours';
+      and created_at > now() - interval '3 hours';
 
     if day_count >= 200 then raise exception 'rate_limit_day'; end if;
   end if;

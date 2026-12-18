@@ -38,6 +38,7 @@ supabase/upgrade_v2.sql  旧项目一次性升级（推荐）
 supabase/update_2026-12.sql 定时冻结、永久群、无限人数等最新迁移
 supabase/announcements.sql 公告系统迁移（可单独运行）
 supabase/images.sql      图片消息迁移（Storage 私有桶 + 签名 URL）
+supabase/rate_limit_3h.sql 普通用户限流改为 200 条 / 3 小时
 supabase/open_signup.sql 已建旧库时改成开放注册
 CHAT_SETUP_BEGINNER.md  零基础搭建教程
 UPDATE_2026-12.md       本次改动清单和测试步骤
