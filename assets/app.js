@@ -71,6 +71,7 @@
   const adminPresenceRow = $("#admin-presence-row");
   const adminVisibleToggle = $("#setting-admin-visible");
   const adminPresence = $("#admin-presence");
+  const vipViewerStatus = $("#vip-viewer-status");
   const signoutAllButton = $("#signout-all");
   const gamesButton = $("#open-games");
   const commandsButton = $("#open-commands");
@@ -95,6 +96,9 @@
   const announcementContentInput = $("#announcement-content-input");
   const announcementError = $("#announcement-error");
   const announcementCancel = $("#announcement-cancel");
+  const vipViewerModal = $("#vip-viewer-modal");
+  const vipViewerClose = $("#vip-viewer-close");
+  const vipViewerRedeem = $("#vip-viewer-redeem");
   const roomTitle = $("#room-title");
   const roomSelect = $("#room-select");
   const roomList = $("#room-list");
@@ -1332,6 +1336,28 @@
     return Boolean(currentProfile && currentProfile.role === "admin");
   }
 
+  function viewerHasFullHistory() {
+    if (isAdminUser()) return true;
+    if (!currentProfile || !currentProfile.vip_viewer_until) return false;
+    return Date.parse(currentProfile.vip_viewer_until) > Date.now();
+  }
+
+  function updateVipViewerStatus() {
+    if (!vipViewerStatus) return;
+    const until = currentProfile && currentProfile.vip_viewer_until;
+    const active = Boolean(until && Date.parse(until) > Date.now());
+    vipViewerStatus.hidden = !active;
+    if (active) vipViewerStatus.textContent = "VIP - Viewer 至 " + formatTime(until);
+  }
+
+  function openVipViewerModal() {
+    if (vipViewerModal) vipViewerModal.hidden = false;
+  }
+
+  function closeVipViewerModal() {
+    if (vipViewerModal) vipViewerModal.hidden = true;
+  }
+
   function announcementErrorMessage(message) {
     const text = String(message || "");
     if (text.includes("does not exist") || (text.includes("relation") && text.includes("announcements"))) {
@@ -1491,6 +1517,7 @@
     if (kind === "duration_30d") return "30 天群";
     if (kind === "capacity_10") return "扩容到 10 人";
     if (kind === "theme_emperor") return "VIP - Dragon";
+    if (kind === "vip_viewer_30d") return "VIP - Viewer（30 天）";
     return "兑换码";
   }
 
@@ -1590,6 +1617,13 @@
         theme.textContent = "解锁 VIP - Dragon";
         theme.addEventListener("click", () => useRedeemCode(item, "theme", theme));
         actions.appendChild(theme);
+      } else if (item.kind === "vip_viewer_30d") {
+        const viewer = document.createElement("button");
+        viewer.type = "button";
+        viewer.className = "redeem-action";
+        viewer.textContent = "激活 VIP - Viewer";
+        viewer.addEventListener("click", () => useRedeemCode(item, "vip_viewer", viewer));
+        actions.appendChild(viewer);
       }
 
       row.append(head, expiry, actions);
@@ -1686,6 +1720,21 @@
         applyTheme();
         closeRedeem();
         showToast("VIP - Dragon 已解锁。");
+      } else if (action === "vip_viewer") {
+        const { data, error } = await client.rpc("redeem_vip_viewer", {
+          p_code: item.code,
+        });
+        if (error) {
+          showToast(roomErrorMessage(error.message));
+          return;
+        }
+        if (currentProfile) currentProfile.vip_viewer_until = data;
+        updateVipViewerStatus();
+        closeRedeem();
+        showToast("VIP - Viewer 已激活，有效期至 " + formatTime(data) + "。");
+        if (loadOlderButton && !loadOlderButton.hidden) {
+          setTimeout(() => { loadOlderMessages().catch(() => {}); }, 150);
+        }
       }
       await loadMyCodes();
     });
@@ -2150,6 +2199,10 @@
 
   async function loadOlderMessages() {
     if (!oldestCreatedAt || loadingOlder || !loadOlderButton) return;
+    if (!viewerHasFullHistory()) {
+      openVipViewerModal();
+      return;
+    }
     loadingOlder = true;
     loadOlderButton.disabled = true;
     const previousHeight = messageList.scrollHeight;
@@ -2241,6 +2294,7 @@
           currentProfile = payload.new;
           applyTheme();
           setFrozen(payload.new);
+          updateVipViewerStatus();
           if (profileFrozen(payload.new)) showToast("账号已被冻结。");
         }
       )
@@ -2288,6 +2342,7 @@
       if (adminPresenceRow) adminPresenceRow.hidden = profile.role !== "admin";
       if (adminVisibleToggle) adminVisibleToggle.checked = adminVisible;
       setFrozen(profile);
+      updateVipViewerStatus();
       hideOverlays();
 
       await loadRooms();
@@ -2818,6 +2873,18 @@
         if (event.target === redeemModal) closeRedeem();
       });
     }
+    if (vipViewerClose) vipViewerClose.addEventListener("click", closeVipViewerModal);
+    if (vipViewerModal) {
+      vipViewerModal.addEventListener("click", (event) => {
+        if (event.target === vipViewerModal) closeVipViewerModal();
+      });
+    }
+    if (vipViewerRedeem) {
+      vipViewerRedeem.addEventListener("click", () => {
+        closeVipViewerModal();
+        openRedeem();
+      });
+    }
     if (announcementButton) announcementButton.addEventListener("click", openAnnouncement);
     if (announcementClose) announcementClose.addEventListener("click", closeAnnouncement);
     if (announcementModal) {
@@ -2833,6 +2900,10 @@
       if (settingsScreen && !settingsScreen.hidden) closeSettings();
       if (commandsModal && !commandsModal.hidden) closeCommands();
       if (redeemModal && !redeemModal.hidden) closeRedeem();
+      if (vipViewerModal && !vipViewerModal.hidden) {
+        closeVipViewerModal();
+        return;
+      }
       if (announcementModal && !announcementModal.hidden) {
         if (announcementEditing) cancelAnnouncementEdit();
         else closeAnnouncement();

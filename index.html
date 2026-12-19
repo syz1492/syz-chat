@@ -89,6 +89,7 @@
       </dl>
       <ul class="online-list" id="online-list" aria-label="在线成员"></ul>
       <p class="admin-presence" id="admin-presence" hidden>管理员在线</p>
+      <p class="vip-viewer-status" id="vip-viewer-status" hidden></p>
       <hr>
       <div class="chat-tools" aria-label="聊天工具">
         <button class="chat-tool" id="open-announcement" type="button"><span>📢</span>公告</button>
@@ -197,6 +198,19 @@
       </label>
 
       <button class="settings-signout" id="signout-all" type="button">退出所有设备</button>
+    </div>
+  </section>
+
+  <section class="modal-screen" id="vip-viewer-modal" hidden>
+    <div class="modal-card vip-viewer-card" role="dialog" aria-modal="true" aria-labelledby="vip-viewer-title">
+      <button class="modal-close" id="vip-viewer-close" type="button" aria-label="关闭">×</button>
+      <p class="auth-kicker">VIP - VIEWER</p>
+      <h1 id="vip-viewer-title">查看全部历史消息</h1>
+      <p class="modal-copy">普通用户只能查看每个房间最近 100 条消息。</p>
+      <p class="modal-copy">线下购买 <strong>VIP - Viewer</strong> 兑换码，并在“兑换”里激活后，可以查看自己所在所有群聊的全部历史消息，有效期 30 天。</p>
+      <div class="vip-viewer-actions">
+        <button class="auth-submit" id="vip-viewer-redeem" type="button">去兑换 VIP - Viewer</button>
+      </div>
     </div>
   </section>
 

@@ -89,6 +89,8 @@ Region 选 Auto，或者 Singapore / Tokyo。
 
 如果只想把普通用户限流从 200 条 / 24 小时改成 200 条 / 3 小时，可以运行 `chat_site/supabase/rate_limit_3h.sql`。
 
+VIP - Viewer 历史消息权限可以运行 `chat_site/supabase/vip_viewer.sql`；最新版 `update_2026-12.sql` 也已包含。
+
 这个脚本会：
 
 - 建表

@@ -117,6 +117,7 @@
       redeem_room_invite: "使用邀请链接",
       create_room_code: "生成兑换码",
       code_attempt: "尝试兑换码",
+      unlock_vip_viewer: "激活 VIP - Viewer",
     };
     return labels[action] || action;
   }
@@ -257,7 +258,8 @@
       appendCell(row,
         item.kind === "capacity_10" ? "扩容 10 人"
           : item.kind === "theme_emperor" ? "VIP 主题"
-            : "30 天群");
+            : item.kind === "vip_viewer_30d" ? "VIP - Viewer（30 天）"
+              : "30 天群");
       appendCell(row, item.assigned_username || "—");
       appendCell(row, item.status === "unused" ? "未使用" : item.status === "used" ? "已使用" : "已作废");
       appendCell(row, formatTime(item.expires_at));

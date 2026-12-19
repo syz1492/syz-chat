@@ -2552,3 +2552,23 @@ html[data-theme="dark"] .redeem-card {
 .ms-cell.revealed {
   color: #2b3028;
 }
+
+/* VIP - Viewer */
+.vip-viewer-card {
+  width: min(560px, 100%);
+}
+
+.vip-viewer-actions {
+  margin-top: 18px;
+}
+
+.vip-viewer-card .modal-copy strong {
+  color: var(--accent);
+}
+
+.vip-viewer-status {
+  margin: 8px 0 0;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 10px;
+}
