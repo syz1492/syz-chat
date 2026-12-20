@@ -86,6 +86,7 @@
         <div><dt>在线</dt><dd id="online-count">—</dd></div>
         <div><dt>限流</dt><dd>10 条/分钟 · 200 条/3小时</dd></div>
         <div><dt>长度</dt><dd>2000 字</dd></div>
+        <div><dt>历史</dt><dd>保留 60 天</dd></div>
       </dl>
       <ul class="online-list" id="online-list" aria-label="在线成员"></ul>
       <p class="admin-presence" id="admin-presence" hidden>管理员在线</p>
@@ -207,7 +208,8 @@
       <p class="auth-kicker">VIP - VIEWER</p>
       <h1 id="vip-viewer-title">查看全部历史消息</h1>
       <p class="modal-copy">普通用户只能查看每个房间最近 100 条消息。</p>
-      <p class="modal-copy">线下购买 <strong>VIP - Viewer</strong> 兑换码，并在“兑换”里激活后，可以查看自己所在所有群聊的全部历史消息，有效期 30 天。</p>
+      <p class="modal-copy">系统只保留最近 <strong>60 天</strong>的消息，超期会自动删除；管理员和 VIP - Viewer 也不能查看已删除内容。</p>
+      <p class="modal-copy">线下购买 <strong>VIP - Viewer</strong> 兑换码，并在“兑换”里激活后，可以查看自己所在所有群聊中、最近 60 天内的全部消息，有效期 30 天。</p>
       <div class="vip-viewer-actions">
         <button class="auth-submit" id="vip-viewer-redeem" type="button">去兑换 VIP - Viewer</button>
       </div>

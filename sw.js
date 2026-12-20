@@ -1,4 +1,4 @@
-const CACHE = "syz-chat-v28";
+const CACHE = "syz-chat-v29";
 const SHELL = ["./", "index.html", "admin.html", "assets/base.css", "assets/chat.css", "assets/admin.css", "assets/theme.js", "assets/app.js", "assets/admin.js", "assets/games.js", "assets/config.js", "assets/emperor.css", "assets/emperor.js", "assets/emperor-bg.svg", "assets/emperor-dragon-art.png", "assets/emperor-dragon-real.png", "assets/emperor-dragon-real-transparent.png", "assets/emperor-static-dragon-final.png"];
 
 self.addEventListener("install", (event) => {

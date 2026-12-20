@@ -91,6 +91,8 @@ Region 选 Auto，或者 Singapore / Tokyo。
 
 VIP - Viewer 历史消息权限可以运行 `chat_site/supabase/vip_viewer.sql`；最新版 `update_2026-12.sql` 也已包含。
 
+60 天强制删除旧消息可以运行 `chat_site/supabase/retention_60d.sql`；它需要在 `vip_viewer.sql` 之后运行，或者直接重跑最新版 `update_2026-12.sql`。
+
 这个脚本会：
 
 - 建表

@@ -770,12 +770,34 @@
     updateRoomHeader();
   }
 
+  async function cleanupOldHistory() {
+    try {
+      await client.rpc("cleanup_old_messages");
+    } catch (error) {}
+    try {
+      const { data, error } = await client.rpc("get_pending_cleanup_images");
+      if (error) return;
+      const paths = (data || [])
+        .map((row) => row && row.image_path)
+        .filter(Boolean);
+      for (let i = 0; i < paths.length; i += 100) {
+        const chunk = paths.slice(i, i + 100);
+        const { error: removeError } = await client.storage
+          .from("chat-images")
+          .remove(chunk);
+        if (removeError) continue;
+        await client.rpc("ack_cleanup_images", { p_paths: chunk });
+      }
+    } catch (error) {}
+  }
+
   async function loadRooms() {
     if (Date.now() - lastCleanupAt > 60000) {
       lastCleanupAt = Date.now();
       try {
         await client.rpc("cleanup_expired_rooms");
       } catch (error) {}
+      await cleanupOldHistory();
     }
 
     const { data, error } = await client
